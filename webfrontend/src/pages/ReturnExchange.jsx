@@ -13,13 +13,13 @@ function ReturnExchange() {
           </p>
 
           <h1 className="text-4xl md:text-6xl font-light tracking-[-0.03em]">
-            Return & Exchange Policy
+            Returns & Refunds Policy
           </h1>
 
           <p className="mt-6 max-w-2xl text-sm md:text-base leading-7 text-black/55">
             We want you to be completely satisfied with your REIGN purchase.
             Please read the following policy carefully before initiating a
-            return or exchange.
+            return, exchange, refund, or cancellation request.
           </p>
         </div>
       </section>
@@ -28,12 +28,26 @@ function ReturnExchange() {
       <section className="px-5 md:px-10 lg:px-14 pb-24">
         <div className="max-w-5xl mx-auto">
           <div className="border-t border-black/10">
+
             {/* 01 */}
             <PolicyItem number="01" title="Return & Exchange Window">
               <p>
-                We offer <strong>3 days hassle-free returns and exchanges</strong>{" "}
-                from the date of delivery. An additional 5–7 days may be
-                required for the returned product(s) to reach us.
+                REIGN offers{" "}
+                <strong>3 days hassle-free returns and exchanges</strong>{" "}
+                from the date of delivery.
+              </p>
+
+              <p>
+                An additional{" "}
+                <strong>5–7 days</strong> may be required for returned
+                product(s) to reach us, depending on the courier service and
+                location.
+              </p>
+
+              <p>
+                Return and exchange requests must be initiated within the
+                applicable return window. Requests submitted after the
+                permitted period may not be accepted.
               </p>
 
               <p>
@@ -58,7 +72,12 @@ function ReturnExchange() {
 
               <p>
                 Please contact our support team with your Order ID and clear
-                photographs/videos of the product and packaging.
+                photographs and/or videos showing the product and its packaging.
+              </p>
+
+              <p>
+                Our team may review the submitted information before approving
+                the return, replacement, or other applicable resolution.
               </p>
             </PolicyItem>
 
@@ -66,8 +85,9 @@ function ReturnExchange() {
             <PolicyItem number="03" title="How to Initiate a Return or Exchange">
               <p>
                 To initiate a return or exchange request, please navigate to
-                the <strong>“Exchange/Return Request”</strong> section under
-                the Policies section in the footer of our website.
+                the{" "}
+                <strong>“Exchange/Return Request”</strong> section under the
+                Policies section in the footer of our website.
               </p>
 
               <button
@@ -77,6 +97,11 @@ function ReturnExchange() {
               >
                 Exchange / Return Request
               </button>
+
+              <p>
+                Please keep your Order ID and registered contact details
+                available when submitting a request.
+              </p>
             </PolicyItem>
 
             {/* 04 */}
@@ -93,7 +118,7 @@ function ReturnExchange() {
 
               <p>
                 Once the applicable payment has been made, please share the
-                payment screenshot with our support team.
+                payment screenshot with our support team where requested.
               </p>
             </PolicyItem>
 
@@ -101,9 +126,12 @@ function ReturnExchange() {
             <PolicyItem number="05" title="Excessive Return Charges">
               <p>
                 A reverse shipment charge of <strong>₹100</strong> may apply
-                for excessive return requests. The applicable amount will be
-                deducted from the store credit or refund amount, wherever
-                applicable.
+                for excessive return requests.
+              </p>
+
+              <p>
+                Where applicable, the applicable amount may be deducted from
+                the store credit or refund amount.
               </p>
             </PolicyItem>
 
@@ -144,8 +172,8 @@ function ReturnExchange() {
             {/* 08 */}
             <PolicyItem number="08" title="Condition & Packaging Requirements">
               <p>
-                We kindly request that all items are packed securely to prevent
-                any loss or damage during transit.
+                All returned products must be securely packed to prevent loss
+                or damage during transit.
               </p>
 
               <ul className="mt-5 space-y-3">
@@ -174,68 +202,107 @@ function ReturnExchange() {
             </PolicyItem>
 
             {/* 09 */}
-            <PolicyItem number="09" title="Return Inspection & Store Credit">
+            <PolicyItem number="09" title="Return Inspection">
               <p>
                 Once we receive your returned product, it will be inspected by
                 our team.
               </p>
 
               <p>
-                After inspection, we will notify you via email regarding the
-                approval or rejection of your return.
+                The return will be reviewed to ensure that the product meets
+                the applicable return and packaging requirements.
               </p>
 
               <p>
-                If approved, store credit equivalent to the eligible order
-                amount will be issued and shared with you via email within{" "}
-                <strong>5–7 business days</strong>.
-              </p>
-
-              <p>
-                REIGN does not offer refunds to the original payment method
-                under this policy.
+                After inspection, we will notify you via email or registered
+                contact details regarding the approval or rejection of your
+                return.
               </p>
             </PolicyItem>
 
             {/* 10 */}
-            <PolicyItem number="10" title="Store Credit">
+            <PolicyItem number="10" title="Refunds & Store Credit">
               <p>
-                An alternative option available is a store credit voucher.
+                For approved returns, REIGN provides{" "}
+                <strong>store credit</strong> equivalent to the eligible
+                order amount, subject to the applicable deductions and
+                conditions described in this policy.
+              </p>
+
+              <p>
+                Store credit will be issued and shared with you through your
+                registered email address or contact number within{" "}
+                <strong>5–7 business days</strong> after the returned product
+                has been received and successfully inspected.
+              </p>
+
+              <p>
+                REIGN does{" "}
+                <strong>
+                  not offer refunds to the original payment method
+                </strong>{" "}
+                under this returns policy.
+              </p>
+
+              <p>
+                Shipping charges are non-refundable unless otherwise required
+                by applicable law or specifically communicated by REIGN.
+              </p>
+            </PolicyItem>
+
+            {/* 11 */}
+            <PolicyItem number="11" title="Store Credit">
+              <p>
+                Store credit may be issued as the applicable resolution for an
+                approved return.
               </p>
 
               <p>
                 Store credit may be issued within{" "}
                 <strong>1–3 working days</strong> following completion of the
-                return pick-up process.
+                return pick-up process where applicable.
               </p>
 
               <p>
-                Store credit details will be shared with you through your
-                registered email address or contact number.
+                Store credit details will be shared through your registered
+                email address or contact number.
+              </p>
+
+              <p>
+                Store credit can be redeemed on the official REIGN website,
+                subject to the applicable terms.
               </p>
             </PolicyItem>
 
-            {/* 11 */}
-            <PolicyItem number="11" title="Reward Points & Store Credits">
+            {/* 12 */}
+            <PolicyItem number="12" title="Reward Points & Store Credits">
               <p>
                 Reward points and store credits are{" "}
                 <strong>non-refundable</strong>.
               </p>
 
               <p>
-                They can only be redeemed on the official REIGN website.
-              </p>
-            </PolicyItem>
-
-            {/* 12 */}
-            <PolicyItem number="12" title="Shipping Charges">
-              <p>
-                Shipping charges are <strong>non-refundable</strong>.
+                They can only be redeemed on the official REIGN website,
+                subject to the applicable redemption terms.
               </p>
             </PolicyItem>
 
             {/* 13 */}
-            <PolicyItem number="13" title="Order Cancellation">
+            <PolicyItem number="13" title="Shipping Charges">
+              <p>
+                Shipping charges are <strong>non-refundable</strong> unless
+                otherwise required by applicable law or specifically stated by
+                REIGN.
+              </p>
+
+              <p>
+                REIGN currently offers free shipping on orders above the
+                applicable threshold displayed on the website.
+              </p>
+            </PolicyItem>
+
+            {/* 14 */}
+            <PolicyItem number="14" title="Order Cancellation">
               <p>
                 An order can only be cancelled if the order has{" "}
                 <strong>not yet been dispatched</strong> from the REIGN
@@ -244,12 +311,17 @@ function ReturnExchange() {
 
               <p>
                 Once an order has been dispatched, cancellation will no longer
-                be possible.
+                be possible through the standard cancellation process.
+              </p>
+
+              <p>
+                Customers who wish to cancel an eligible order should contact
+                the REIGN support team as soon as possible with their Order ID.
               </p>
             </PolicyItem>
 
-            {/* 14 */}
-            <PolicyItem number="14" title="Sale & Promotional Products">
+            {/* 15 */}
+            <PolicyItem number="15" title="Sale & Promotional Products">
               <p>
                 Products purchased using discounted prices, coupon codes,
                 promotional offers, BOGO offers, or other special sale
@@ -276,8 +348,8 @@ function ReturnExchange() {
               </p>
             </PolicyItem>
 
-            {/* 15 */}
-            <PolicyItem number="15" title="Price Drop Products">
+            {/* 16 */}
+            <PolicyItem number="16" title="Price Drop Products">
               <p>
                 Products purchased from the <strong>Price Drop</strong>{" "}
                 collection are not eligible for return, exchange, refund, or
@@ -287,6 +359,24 @@ function ReturnExchange() {
               <p>
                 All purchases made under the Price Drop collection are{" "}
                 <strong>final sale</strong>.
+              </p>
+            </PolicyItem>
+
+            {/* 17 */}
+            <PolicyItem number="17" title="Policy Changes">
+              <p>
+                REIGN reserves the right to update or modify this Returns &
+                Refunds Policy from time to time.
+              </p>
+
+              <p>
+                Any updated policy will be published on this page with the
+                revised effective or updated date.
+              </p>
+
+              <p>
+                Customers are encouraged to review this policy before placing
+                an order.
               </p>
             </PolicyItem>
           </div>
@@ -302,9 +392,9 @@ function ReturnExchange() {
             </h2>
 
             <p className="mt-4 max-w-xl text-sm leading-7 text-black/55">
-              If you have any questions regarding returns, exchanges, damaged
-              products, or your return request, please contact the REIGN
-              support team.
+              If you have any questions regarding returns, exchanges,
+              refunds, damaged products, cancellations, or your return
+              request, please contact the REIGN support team.
             </p>
 
             <div className="mt-7">

@@ -81,7 +81,7 @@ function Footer() {
                 href="/returns"
                 className="text-sm text-white/50 hover:text-white"
               >
-                Returns & Exchanges
+                Returns & Refunds
               </a>
 
               <a

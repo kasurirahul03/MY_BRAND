@@ -1,9 +1,15 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useAuth } from "../context/AuthContext";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import API from "../services/api";
 
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { login, isAuthenticated } = useAuth();
+
+  // Where to go after login (the page the user came from, or home)
+  const redirectTo = location.state?.from?.pathname || "/";
 
   const [formData, setFormData] = useState({
     email: "",
@@ -12,6 +18,13 @@ function Login() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  // If the user is logged in (just now, or already), leave the login page
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate(redirectTo, { replace: true });
+    }
+  }, [isAuthenticated, navigate, redirectTo]);
 
   const handleChange = (event) => {
     setFormData({
@@ -27,26 +40,17 @@ function Login() {
     setLoading(true);
 
     try {
-      const response = await API.post(
-        "/api/auth/login",
-        formData
-      );
+      const response = await API.post("/api/auth/login", formData);
 
       const { token, user } = response.data;
 
-      // Save authentication data
-      localStorage.setItem("token", token);
-      localStorage.setItem("user", JSON.stringify(user));
-
-      // Go to home
-      navigate("/");
-
+      // Saves to localStorage and updates auth state.
+      // The useEffect above then redirects automatically.
+      login(token, user);
     } catch (error) {
       setError(
-        error.response?.data?.message ||
-          "Invalid email or password."
+        error.response?.data?.message || "Invalid email or password."
       );
-    } finally {
       setLoading(false);
     }
   };
@@ -55,7 +59,6 @@ function Login() {
     <main className="bg-[#f8f7f4] min-h-screen">
       <section className="min-h-[80vh] flex items-center justify-center px-5 py-16">
         <div className="w-full max-w-md">
-
           <div className="text-center mb-12">
             <p className="text-[10px] tracking-[0.3em] uppercase text-black/40 mb-5">
               Welcome Back
@@ -72,11 +75,7 @@ function Login() {
             </div>
           )}
 
-          <form
-            onSubmit={handleSubmit}
-            className="space-y-6"
-          >
-
+          <form onSubmit={handleSubmit} className="space-y-6">
             <div>
               <label className="block text-[10px] tracking-[0.2em] uppercase mb-3">
                 Email
@@ -95,7 +94,6 @@ function Login() {
 
             <div>
               <div className="flex justify-between items-center mb-3">
-
                 <label className="text-[10px] tracking-[0.2em] uppercase">
                   Password
                 </label>
@@ -106,7 +104,6 @@ function Login() {
                 >
                   Forgot Password?
                 </button>
-
               </div>
 
               <input
@@ -127,13 +124,10 @@ function Login() {
             >
               {loading ? "Signing In..." : "Sign In"}
             </button>
-
           </form>
 
           <div className="text-center mt-10">
-            <p className="text-sm text-black/50">
-              Don't have an account?
-            </p>
+            <p className="text-sm text-black/50">Don't have an account?</p>
 
             <Link
               to="/register"
@@ -142,7 +136,6 @@ function Login() {
               Create Account
             </Link>
           </div>
-
         </div>
       </section>
     </main>
