@@ -316,7 +316,7 @@ function Home() {
 
       <Newsletter />
 
-      <Footer />
+      {/* <Footer /> */}
 
     </main>
   );

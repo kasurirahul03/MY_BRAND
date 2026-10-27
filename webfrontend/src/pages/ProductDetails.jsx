@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import {
@@ -10,11 +10,51 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  BadgeCheck,
+  Truck,
+  PackageCheck,
+  ShieldCheck,
 } from "lucide-react";
 
 import { useCart } from "../context/CartContext";
 import API from "../services/api";
 import ProductCard from "../components/ProductCard";
+
+/* =====================================================
+   PAYMENT LOGOS
+====================================================== */
+
+const PhonePeLogo = () => (
+  <div className="flex items-center gap-1.5">
+    <div className="w-[22px] h-[22px] rounded-full bg-[#5F259F] text-white flex items-center justify-center text-[11px] font-bold leading-none">
+      पे
+    </div>
+    <span className="text-[13px] font-bold text-[#5F259F] tracking-tight">
+      PhonePe
+    </span>
+  </div>
+);
+
+const PaytmLogo = () => (
+  <span className="text-[19px] font-extrabold tracking-tight leading-none">
+    <span className="text-[#002E6E]">Pay</span>
+    <span className="text-[#00BAF2]">tm</span>
+  </span>
+);
+
+const GooglePayLogo = () => (
+  <div className="flex items-center gap-1">
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" />
+      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z" />
+      <path fill="#FBBC05" d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.18a11 11 0 0 0 0 9.88l3.66-2.84z" />
+      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1A11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z" />
+    </svg>
+    <span className="text-[13px] font-medium text-[#5F6368] whitespace-nowrap tracking-tight">
+      Google Pay
+    </span>
+  </div>
+);
 
 function ProductDetails() {
   const { id } = useParams();
@@ -28,13 +68,16 @@ function ProductDetails() {
   const [relatedProducts, setRelatedProducts] = useState([]);
   const [relatedLoading, setRelatedLoading] = useState(true);
 
+  // Product options
   const [quantity, setQuantity] = useState(1);
   const [selectedSize, setSelectedSize] = useState("");
+  const [showFullDescription, setShowFullDescription] = useState(false);
 
   // Product image
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isImageHovered, setIsImageHovered] = useState(false);
 
+  // Page state
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -56,59 +99,38 @@ function ProductDetails() {
         setError("");
         setRelatedLoading(true);
 
-        // ============================================
         // FETCH CURRENT PRODUCT
-        // ============================================
-
-        const response = await API.get(
-          `/api/products/${id}`
-        );
-
+        const response = await API.get(`/api/products/${id}`);
         const productData = response.data;
 
         setProduct(productData);
 
-        // Reset product selections when opening
-        // another product
+        // Reset selections
         setQuantity(1);
         setSelectedSize("");
+        setShowFullDescription(false);
         setCurrentImageIndex(0);
 
-        // ============================================
         // FETCH RELATED PRODUCTS
-        // ============================================
-
         try {
           const relatedResponse = await API.get(
             `/api/products/related/${id}`
           );
 
-          setRelatedProducts(
-            relatedResponse.data || []
-          );
+          setRelatedProducts(relatedResponse.data || []);
         } catch (relatedError) {
-          console.error(
-            "Fetch Related Products Error:",
-            relatedError
-          );
-
+          console.error("Fetch Related Products Error:", relatedError);
           setRelatedProducts([]);
         }
-
       } catch (error) {
-        console.error(
-          "Fetch Product Error:",
-          error
-        );
+        console.error("Fetch Product Error:", error);
 
         setError(
-          error.response?.data?.message ||
-            "Unable to load product."
+          error.response?.data?.message || "Unable to load product."
         );
 
         setProduct(null);
         setRelatedProducts([]);
-
       } finally {
         setLoading(false);
         setRelatedLoading(false);
@@ -162,80 +184,100 @@ function ProductDetails() {
   };
 
   /* =====================================================
-     ADD TO CART
+     CREATE CART ITEM
   ====================================================== */
 
-  const handleAddToCart = async () => {
-    if (
-      product.sizes?.length > 0 &&
-      !selectedSize
-    ) {
-      showNotification(
-        "error",
-        "Please select a size."
-      );
-
-      return;
-    }
-
-    const result = await addToCart({
+  const getCartItem = () => {
+    return {
       ...product,
       image: product.images?.[0] || "",
       size: selectedSize,
       quantity,
-    });
+    };
+  };
+
+  /* =====================================================
+     VALIDATE PRODUCT
+  ====================================================== */
+
+  const validateProduct = () => {
+    if (!product?.stock || product.stock <= 0) {
+      showNotification("error", "This product is currently out of stock.");
+      return false;
+    }
+
+    if (product.sizes?.length > 0 && !selectedSize) {
+      showNotification("error", "Please select a size.");
+      return false;
+    }
+
+    return true;
+  };
+
+  /* =====================================================
+     ADD TO BAG
+  ====================================================== */
+
+  const handleAddToCart = async () => {
+    if (!validateProduct()) {
+      return;
+    }
+
+    const result = await addToCart(getCartItem());
 
     if (result?.success) {
-      showNotification(
-        "success",
-        "Added to bag successfully."
-      );
+      showNotification("success", "Added to bag successfully.");
     }
   };
 
   /* =====================================================
-     NEXT IMAGE
+     BUY NOW
+  ====================================================== */
+
+  const handleBuyNow = async () => {
+    if (!validateProduct()) {
+      return;
+    }
+
+    try {
+      const result = await addToCart(getCartItem());
+
+      if (result?.success) {
+        navigate("/checkout");
+      }
+    } catch (error) {
+      console.error("Buy Now Error:", error);
+
+      showNotification("error", "Unable to continue. Please try again.");
+    }
+  };
+
+  /* =====================================================
+     NEXT / PREVIOUS IMAGE
   ====================================================== */
 
   const handleNextImage = (event) => {
     event.preventDefault();
     event.stopPropagation();
 
-    if (
-      !product?.images ||
-      product.images.length <= 1
-    ) {
+    if (!product?.images || product.images.length <= 1) {
       return;
     }
 
-    setCurrentImageIndex((current) => {
-      return (
-        (current + 1) %
-        product.images.length
-      );
-    });
+    setCurrentImageIndex((current) => (current + 1) % product.images.length);
   };
-
-  /* =====================================================
-     PREVIOUS IMAGE
-  ====================================================== */
 
   const handlePreviousImage = (event) => {
     event.preventDefault();
     event.stopPropagation();
 
-    if (
-      !product?.images ||
-      product.images.length <= 1
-    ) {
+    if (!product?.images || product.images.length <= 1) {
       return;
     }
 
-    setCurrentImageIndex((current) => {
-      return current === 0
-        ? product.images.length - 1
-        : current - 1;
-    });
+    setCurrentImageIndex((current) =>
+      current === 0 ? product.images.length - 1 : current - 1
+    );
   };
 
   /* =====================================================
@@ -244,8 +286,6 @@ function ProductDetails() {
 
   const handleImageMouseLeave = () => {
     setIsImageHovered(false);
-
-    // Return to first image
     setCurrentImageIndex(0);
   };
 
@@ -254,17 +294,12 @@ function ProductDetails() {
   ====================================================== */
 
   const decreaseQuantity = () => {
-    setQuantity((current) =>
-      Math.max(1, current - 1)
-    );
+    setQuantity((current) => Math.max(1, current - 1));
   };
 
   const increaseQuantity = () => {
     setQuantity((current) => {
-      if (
-        product?.stock &&
-        current >= product.stock
-      ) {
+      if (product?.stock && current >= product.stock) {
         return current;
       }
 
@@ -294,7 +329,6 @@ function ProductDetails() {
     return (
       <main className="bg-[#f8f7f4] min-h-screen flex items-center justify-center px-5">
         <div className="text-center">
-
           <p className="text-[10px] tracking-[0.3em] uppercase text-black/40 mb-4">
             Product
           </p>
@@ -302,28 +336,23 @@ function ProductDetails() {
           <h1 className="text-2xl font-light">
             {error || "Product not found."}
           </h1>
-
         </div>
       </main>
     );
   }
 
-  const currentImage =
-    product.images?.[currentImageIndex];
+  const currentImage = product.images?.[currentImageIndex];
 
-  const hasMultipleImages =
-    product.images?.length > 1;
+  const hasMultipleImages = product.images?.length > 1;
 
   return (
     <main className="bg-[#f8f7f4] min-h-screen">
-
       {/* =====================================================
           NOTIFICATION
       ====================================================== */}
 
       {notification.show && (
         <div className="fixed top-6 right-6 z-[100]">
-
           <div
             onClick={handleNotificationClick}
             className={`
@@ -347,7 +376,6 @@ function ProductDetails() {
               }
             `}
           >
-
             {/* ICON */}
 
             <div
@@ -367,26 +395,17 @@ function ProductDetails() {
               `}
             >
               {notification.type === "success" ? (
-                <Check
-                  size={16}
-                  strokeWidth={1.5}
-                />
+                <Check size={16} strokeWidth={1.5} />
               ) : (
-                <X
-                  size={16}
-                  strokeWidth={1.5}
-                />
+                <X size={16} strokeWidth={1.5} />
               )}
             </div>
 
             {/* MESSAGE */}
 
             <div className="flex-1">
-
               <p className="text-[9px] tracking-[0.2em] uppercase text-black/40 mb-1">
-                {notification.type === "success"
-                  ? "REIGN"
-                  : "Attention"}
+                {notification.type === "success" ? "REIGN" : "Attention"}
               </p>
 
               <p className="text-xs tracking-[0.02em]">
@@ -398,7 +417,6 @@ function ProductDetails() {
                   Click to view bag
                 </p>
               )}
-
             </div>
 
             {/* CLOSE */}
@@ -409,21 +427,11 @@ function ProductDetails() {
                 event.stopPropagation();
                 closeNotification();
               }}
-              className="
-                text-black/30
-                hover:text-black
-                transition
-                shrink-0
-              "
+              className="text-black/30 hover:text-black transition shrink-0"
             >
-              <X
-                size={14}
-                strokeWidth={1.5}
-              />
+              <X size={14} strokeWidth={1.5} />
             </button>
-
           </div>
-
         </div>
       )}
 
@@ -432,15 +440,12 @@ function ProductDetails() {
       ====================================================== */}
 
       <section className="px-5 md:px-10 lg:px-14 py-8 md:py-12">
-
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 max-w-[1500px] mx-auto">
-
           {/* =================================================
               PRODUCT IMAGE
           ================================================== */}
 
           <div className="flex justify-center">
-
             <div
               className="
                 relative
@@ -450,14 +455,9 @@ function ProductDetails() {
                 bg-[#eeeeeb]
                 overflow-hidden
               "
-              onMouseEnter={() =>
-                setIsImageHovered(true)
-              }
-              onMouseLeave={
-                handleImageMouseLeave
-              }
+              onMouseEnter={() => setIsImageHovered(true)}
+              onMouseLeave={handleImageMouseLeave}
             >
-
               {/* IMAGE */}
 
               {currentImage ? (
@@ -476,17 +476,13 @@ function ProductDetails() {
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center">
-
                   <p className="text-[10px] tracking-[0.2em] uppercase text-black/30">
                     No Image
                   </p>
-
                 </div>
               )}
 
-              {/* =================================================
-                  LEFT ARROW
-              ================================================== */}
+              {/* LEFT ARROW */}
 
               {hasMultipleImages && (
                 <button
@@ -512,16 +508,11 @@ function ProductDetails() {
                     hover:scale-110
                   `}
                 >
-                  <ChevronLeft
-                    size={24}
-                    strokeWidth={1.2}
-                  />
+                  <ChevronLeft size={24} strokeWidth={1.2} />
                 </button>
               )}
 
-              {/* =================================================
-                  RIGHT ARROW
-              ================================================== */}
+              {/* RIGHT ARROW */}
 
               {hasMultipleImages && (
                 <button
@@ -547,38 +538,29 @@ function ProductDetails() {
                     hover:scale-110
                   `}
                 >
-                  <ChevronRight
-                    size={24}
-                    strokeWidth={1.2}
-                  />
+                  <ChevronRight size={24} strokeWidth={1.2} />
                 </button>
               )}
 
-              {/* =================================================
-                  IMAGE COUNTER
-              ================================================== */}
+              {/* IMAGE COUNTER */}
 
-              {hasMultipleImages &&
-                isImageHovered && (
-                  <div
-                    className="
-                      absolute
-                      bottom-4
-                      left-1/2
-                      -translate-x-1/2
-                      text-black
-                      text-[9px]
-                      tracking-[0.15em]
-                      z-20
-                    "
-                  >
-                    {currentImageIndex + 1} /{" "}
-                    {product.images.length}
-                  </div>
-                )}
-
+              {hasMultipleImages && isImageHovered && (
+                <div
+                  className="
+                    absolute
+                    bottom-4
+                    left-1/2
+                    -translate-x-1/2
+                    text-black
+                    text-[9px]
+                    tracking-[0.15em]
+                    z-20
+                  "
+                >
+                  {currentImageIndex + 1} / {product.images.length}
+                </div>
+              )}
             </div>
-
           </div>
 
           {/* =================================================
@@ -586,9 +568,7 @@ function ProductDetails() {
           ================================================== */}
 
           <div className="flex items-center">
-
             <div className="w-full max-w-xl">
-
               {/* CATEGORY */}
 
               <p className="text-[10px] tracking-[0.25em] uppercase text-black/50 mb-4">
@@ -598,7 +578,6 @@ function ProductDetails() {
               {/* NAME + WISHLIST */}
 
               <div className="flex items-start justify-between gap-6 mb-5">
-
                 <h1 className="text-3xl md:text-5xl font-light tracking-[-0.03em] leading-tight">
                   {product.name}
                 </h1>
@@ -620,45 +599,47 @@ function ProductDetails() {
                     transition
                   "
                 >
-                  <Heart
-                    size={18}
-                    strokeWidth={1.5}
-                  />
+                  <Heart size={18} strokeWidth={1.5} />
                 </button>
-
               </div>
 
               {/* PRICE */}
 
               <div className="flex items-center gap-4 mb-8">
-
                 <p className="text-lg">
-                  ₹
-                  {product.price?.toLocaleString(
-                    "en-IN"
-                  )}
+                  ₹{product.price?.toLocaleString("en-IN")}
                 </p>
 
                 {product.oldPrice && (
                   <p className="text-sm text-black/30 line-through">
-                    ₹
-                    {product.oldPrice?.toLocaleString(
-                      "en-IN"
-                    )}
+                    ₹{product.oldPrice?.toLocaleString("en-IN")}
                   </p>
                 )}
-
               </div>
 
               {/* DESCRIPTION */}
 
-              <div className="border-t border-black/10 pt-7 mb-8">
+              {product.description && (
+                <div className="border-t border-black/10 pt-7 mb-8">
+                  <p
+                    className={`text-sm text-black/60 leading-7 ${
+                      showFullDescription ? "" : "line-clamp-3"
+                    }`}
+                  >
+                    {product.description}
+                  </p>
 
-                <p className="text-sm text-black/60 leading-7">
-                  {product.description}
-                </p>
-
-              </div>
+                  {product.description.length > 120 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowFullDescription((prev) => !prev)}
+                      className="mt-3 text-[10px] tracking-[0.15em] uppercase underline underline-offset-4 hover:text-black/50 transition"
+                    >
+                      {showFullDescription ? "Read Less" : "Read More"}
+                    </button>
+                  )}
+                </div>
+              )}
 
               {/* =================================================
                   SIZE
@@ -666,60 +647,57 @@ function ProductDetails() {
 
               {product.sizes?.length > 0 && (
                 <div className="mb-8">
-
                   <div className="flex justify-between items-center mb-4">
-
                     <p className="text-[10px] tracking-[0.2em] uppercase">
                       Select Size
                     </p>
 
                     <button
                       type="button"
-                      className="text-[10px] tracking-[0.15em] uppercase underline underline-offset-4"
+                      className="
+                        text-[10px]
+                        tracking-[0.15em]
+                        uppercase
+                        underline
+                        underline-offset-4
+                        hover:text-black/50
+                        transition
+                      "
                     >
                       Size Guide
                     </button>
-
                   </div>
 
                   <div className="border border-black/20 flex w-full">
+                    {product.sizes.map((size, index) => (
+                      <button
+                        key={size}
+                        type="button"
+                        onClick={() => setSelectedSize(size)}
+                        className={`
+                          flex-1
+                          h-14
+                          text-xs
+                          tracking-[0.08em]
+                          transition
 
-                    {product.sizes.map(
-                      (size, index) => (
-                        <button
-                          key={size}
-                          type="button"
-                          onClick={() =>
-                            setSelectedSize(size)
+                          ${
+                            index !== product.sizes.length - 1
+                              ? "border-r border-black/15"
+                              : ""
                           }
-                          className={`
-                            flex-1
-                            h-14
-                            text-xs
-                            tracking-[0.08em]
-                            transition
 
-                            ${
-                              index !==
-                              product.sizes.length - 1
-                                ? "border-r border-black/15"
-                                : ""
-                            }
-
-                            ${
-                              selectedSize === size
-                                ? "bg-black text-white"
-                                : "text-black hover:bg-black/[0.04]"
-                            }
-                          `}
-                        >
-                          {size}
-                        </button>
-                      )
-                    )}
-
+                          ${
+                            selectedSize === size
+                              ? "bg-black text-white"
+                              : "text-black hover:bg-black/[0.04]"
+                          }
+                        `}
+                      >
+                        {size}
+                      </button>
+                    ))}
                   </div>
-
                 </div>
               )}
 
@@ -729,34 +707,28 @@ function ProductDetails() {
 
               {product.colors?.length > 0 && (
                 <div className="mb-8">
-
                   <p className="text-[10px] tracking-[0.2em] uppercase mb-4">
                     Available Colors
                   </p>
 
                   <div className="flex flex-wrap gap-2">
-
-                    {product.colors.map(
-                      (color) => (
-                        <span
-                          key={color}
-                          className="
-                            border
-                            border-black/15
-                            px-4
-                            py-3
-                            text-xs
-                            hover:border-black
-                            transition
-                          "
-                        >
-                          {color}
-                        </span>
-                      )
-                    )}
-
+                    {product.colors.map((color) => (
+                      <span
+                        key={color}
+                        className="
+                          border
+                          border-black/15
+                          px-4
+                          py-3
+                          text-xs
+                          hover:border-black
+                          transition
+                        "
+                      >
+                        {color}
+                      </span>
+                    ))}
                   </div>
-
                 </div>
               )}
 
@@ -765,24 +737,19 @@ function ProductDetails() {
               ================================================== */}
 
               <div className="mb-8">
-
                 <div className="flex items-center justify-between mb-4">
-
                   <p className="text-[10px] tracking-[0.2em] uppercase">
                     Quantity
                   </p>
 
-                  {product.stock <= 5 &&
-                    product.stock > 0 && (
-                      <p className="text-[9px] tracking-[0.15em] uppercase text-black/40">
-                        Only {product.stock} left
-                      </p>
-                    )}
-
+                  {product.stock <= 5 && product.stock > 0 && (
+                    <p className="text-[9px] tracking-[0.15em] uppercase text-black/40">
+                      Only {product.stock} left
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex items-center border border-black/20 w-fit">
-
                   <button
                     type="button"
                     onClick={decreaseQuantity}
@@ -796,23 +763,15 @@ function ProductDetails() {
                       transition
                     "
                   >
-                    <Minus
-                      size={15}
-                      strokeWidth={1.5}
-                    />
+                    <Minus size={15} strokeWidth={1.5} />
                   </button>
 
-                  <span className="w-12 text-center text-sm">
-                    {quantity}
-                  </span>
+                  <span className="w-12 text-center text-sm">{quantity}</span>
 
                   <button
                     type="button"
                     onClick={increaseQuantity}
-                    disabled={
-                      product.stock > 0 &&
-                      quantity >= product.stock
-                    }
+                    disabled={product.stock > 0 && quantity >= product.stock}
                     className="
                       w-12
                       h-12
@@ -824,14 +783,9 @@ function ProductDetails() {
                       transition
                     "
                   >
-                    <Plus
-                      size={15}
-                      strokeWidth={1.5}
-                    />
+                    <Plus size={15} strokeWidth={1.5} />
                   </button>
-
                 </div>
-
               </div>
 
               {/* =================================================
@@ -841,10 +795,7 @@ function ProductDetails() {
               <button
                 type="button"
                 onClick={handleAddToCart}
-                disabled={
-                  !product.stock ||
-                  product.stock <= 0
-                }
+                disabled={!product.stock || product.stock <= 0}
                 className="
                   w-full
                   bg-black
@@ -863,138 +814,192 @@ function ProductDetails() {
                   disabled:cursor-not-allowed
                 "
               >
+                <ShoppingBag size={17} strokeWidth={1.5} />
 
-                <ShoppingBag
-                  size={17}
-                  strokeWidth={1.5}
-                />
-
-                {product.stock > 0
-                  ? "Add to Bag"
-                  : "Out of Stock"}
-
+                {product.stock > 0 ? "Add to Bag" : "Out of Stock"}
               </button>
+
+              {/* =================================================
+                  BUY NOW
+              ================================================== */}
+
+              <button
+                type="button"
+                onClick={handleBuyNow}
+                disabled={!product.stock || product.stock <= 0}
+                className="
+                  w-full
+                  mt-4
+                  bg-transparent
+                  text-black
+                  border
+                  border-black
+                  py-5
+                  flex
+                  items-center
+                  justify-center
+                  text-[10px]
+                  tracking-[0.2em]
+                  uppercase
+                  hover:bg-black
+                  hover:text-white
+                  transition
+                  disabled:border-black/20
+                  disabled:text-black/30
+                  disabled:cursor-not-allowed
+                "
+              >
+                Buy Now
+              </button>
+
+              {/* SECURE PAYMENT */}
+
+              <div className="mt-7">
+                <div className="flex items-center gap-4">
+                  <div className="h-px bg-black/10 flex-1" />
+
+                  <p className="text-[10px] tracking-[0.18em] uppercase text-black/40 whitespace-nowrap">
+                    Secure Payment With
+                  </p>
+
+                  <div className="h-px bg-black/10 flex-1" />
+                </div>
+
+                <div className="flex items-center justify-center gap-3 mt-5">
+                  <PhonePeLogo />
+                  <div className="h-5 w-px bg-black/20" />
+                  <PaytmLogo />
+                  <div className="h-5 w-px bg-black/20" />
+                  <GooglePayLogo />
+                </div>
+              </div>
+
+              {/* TRUST FEATURES - 4 IN ONE LINE */}
+
+              <div className="mt-7 py-6 border-y border-black/10">
+                <div className="flex items-center justify-between">
+                  {[
+                    { icon: BadgeCheck, line1: "Premium", line2: "Quality" },
+                    { icon: Truck, line1: "Fast", line2: "Delivery" },
+                    { icon: PackageCheck, line1: "Easy", line2: "Returns" },
+                    { icon: ShieldCheck, line1: "Verified", line2: "Store" },
+                  ].map(({ icon: Icon, line1, line2 }, index) => (
+                    <Fragment key={line1}>
+                      {index !== 0 && (
+                        <div className="h-10 w-px bg-black/15 shrink-0" />
+                      )}
+
+                      <div className="flex-1 flex flex-col items-center text-center px-1">
+                        <Icon size={24} strokeWidth={1.4} />
+
+                        <p className="mt-2 text-[8px] sm:text-[9px] tracking-[0.04em] uppercase leading-4">
+                          {line1}
+                          <br />
+                          {line2}
+                        </p>
+                      </div>
+                    </Fragment>
+                  ))}
+                </div>
+              </div>
 
               {/* PRODUCT ID */}
 
-              <p className="text-[9px] text-black/30 tracking-[0.15em] uppercase mt-6">
-                Product ID: {product._id}
-              </p>
-
+              <div className="mt-5">
+                <p className="text-[9px] text-black/30 tracking-[0.15em] uppercase break-all">
+                  Product ID: {product._id}
+                </p>
+              </div>
             </div>
-
           </div>
-
         </div>
-
       </section>
 
       {/* =====================================================
           RELATED PRODUCTS
       ====================================================== */}
 
-      {!relatedLoading &&
-        relatedProducts.length > 0 && (
-          <section className="px-5 md:px-10 lg:px-14 pb-24">
+      {!relatedLoading && relatedProducts.length > 0 && (
+        <section className="px-5 md:px-10 lg:px-14 pb-24">
+          <div className="max-w-[1500px] mx-auto">
+            {/* SECTION HEADER */}
 
-            <div className="max-w-[1500px] mx-auto">
+            <div className="border-t border-black/10 pt-10 mb-10">
+              <div className="flex items-end justify-between gap-6">
+                <div>
+                  <p className="text-[10px] tracking-[0.3em] uppercase text-black/40 mb-3">
+                    Curated For You
+                  </p>
 
-              {/* SECTION HEADER */}
-
-              <div className="border-t border-black/10 pt-10 mb-10">
-
-                <div className="flex items-end justify-between gap-6">
-
-                  <div>
-
-                    <p className="text-[10px] tracking-[0.3em] uppercase text-black/40 mb-3">
-                      Curated For You
-                    </p>
-
-                    <h2 className="text-2xl md:text-3xl font-light tracking-[-0.02em]">
-                      You May Also Like
-                    </h2>
-
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      navigate("/shop")
-                    }
-                    className="
-                      hidden
-                      md:block
-                      text-[10px]
-                      tracking-[0.18em]
-                      uppercase
-                      border-b
-                      border-black
-                      pb-1
-                      hover:text-black/50
-                      hover:border-black/30
-                      transition
-                    "
-                  >
-                    View All
-                  </button>
-
+                  <h2 className="text-2xl md:text-3xl font-light tracking-[-0.02em]">
+                    You May Also Like
+                  </h2>
                 </div>
-
-              </div>
-
-              {/* RELATED PRODUCTS GRID */}
-
-              <div
-                className="
-                  grid
-                  grid-cols-2
-                  md:grid-cols-3
-                  lg:grid-cols-4
-                  gap-x-4
-                  md:gap-x-6
-                  gap-y-12
-                "
-              >
-
-                {relatedProducts.map(
-                  (relatedProduct) => (
-                    <ProductCard
-                      key={relatedProduct._id}
-                      product={relatedProduct}
-                    />
-                  )
-                )}
-
-              </div>
-
-              {/* MOBILE VIEW ALL */}
-
-              <div className="mt-10 md:hidden">
 
                 <button
                   type="button"
-                  onClick={() =>
-                    navigate("/shop")
-                  }
+                  onClick={() => navigate("/shop")}
                   className="
+                    hidden
+                    md:block
                     text-[10px]
                     tracking-[0.18em]
                     uppercase
                     border-b
                     border-black
                     pb-1
+                    hover:text-black/50
+                    hover:border-black/30
+                    transition
                   "
                 >
-                  View All Products
+                  View All
                 </button>
-
               </div>
-
             </div>
 
-          </section>
-        )}
+            {/* RELATED PRODUCTS GRID */}
+
+            <div
+              className="
+                grid
+                grid-cols-2
+                md:grid-cols-3
+                lg:grid-cols-4
+                gap-x-4
+                md:gap-x-6
+                gap-y-12
+              "
+            >
+              {relatedProducts.map((relatedProduct) => (
+                <ProductCard
+                  key={relatedProduct._id}
+                  product={relatedProduct}
+                />
+              ))}
+            </div>
+
+            {/* MOBILE VIEW ALL */}
+
+            <div className="mt-10 md:hidden">
+              <button
+                type="button"
+                onClick={() => navigate("/shop")}
+                className="
+                  text-[10px]
+                  tracking-[0.18em]
+                  uppercase
+                  border-b
+                  border-black
+                  pb-1
+                "
+              >
+                View All Products
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* =====================================================
           CUSTOM ANIMATION
@@ -1015,7 +1020,6 @@ function ProductDetails() {
           }
         `}
       </style>
-
     </main>
   );
 }

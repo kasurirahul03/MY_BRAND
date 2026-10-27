@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Mail, MapPin, Phone, ArrowRight } from "lucide-react";
+import API from "../services/api";
 
 function Contact() {
   const [form, setForm] = useState({
@@ -10,6 +11,8 @@ function Contact() {
     message: "",
   });
 
+  const [loading, setLoading] = useState(false);
+
   const handleChange = (e) => {
     setForm({
       ...form,
@@ -17,20 +20,35 @@ function Contact() {
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    console.log("Contact Form:", form);
+    setLoading(true);
 
-    alert("Thank you for contacting REIGN. We’ll get back to you soon.");
+    try {
+      await API.post("/api/contact", form);
 
-    setForm({
-      name: "",
-      email: "",
-      phone: "",
-      subject: "",
-      message: "",
-    });
+      alert(
+        "Thank you for contacting REIGN. We’ll get back to you soon."
+      );
+
+      setForm({
+        name: "",
+        email: "",
+        phone: "",
+        subject: "",
+        message: "",
+      });
+    } catch (error) {
+      console.error("Contact form error:", error);
+
+      alert(
+        error.response?.data?.message ||
+          "Something went wrong. Please try again later."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -56,7 +74,7 @@ function Contact() {
       {/* Main Content */}
       <section className="px-5 md:px-10 lg:px-16 pb-20 md:pb-28">
         <div className="max-w-6xl mx-auto grid lg:grid-cols-[0.8fr_1.2fr] gap-14 lg:gap-24">
-          
+
           {/* Contact Information */}
           <div>
             <h2 className="text-xl md:text-2xl font-light tracking-tight mb-8">
@@ -64,6 +82,7 @@ function Contact() {
             </h2>
 
             <div className="space-y-7">
+
               {/* Email */}
               <div className="flex gap-5">
                 <div className="w-10 h-10 border border-black/10 flex items-center justify-center shrink-0">
@@ -140,6 +159,7 @@ function Contact() {
           {/* Contact Form */}
           <div>
             <form onSubmit={handleSubmit} className="space-y-7">
+
               {/* Name */}
               <div>
                 <label className="block text-[10px] tracking-[0.2em] uppercase text-black/40 mb-3">
@@ -227,15 +247,18 @@ function Contact() {
               {/* Submit */}
               <button
                 type="submit"
-                className="group inline-flex items-center gap-4 bg-black text-white px-7 py-4 text-[10px] tracking-[0.2em] uppercase hover:bg-black/80 transition-colors"
+                disabled={loading}
+                className="group inline-flex items-center gap-4 bg-black text-white px-7 py-4 text-[10px] tracking-[0.2em] uppercase hover:bg-black/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Send Message
+                {loading ? "Sending..." : "Send Message"}
 
-                <ArrowRight
-                  size={15}
-                  strokeWidth={1.5}
-                  className="group-hover:translate-x-1 transition-transform"
-                />
+                {!loading && (
+                  <ArrowRight
+                    size={15}
+                    strokeWidth={1.5}
+                    className="group-hover:translate-x-1 transition-transform"
+                  />
+                )}
               </button>
             </form>
           </div>
