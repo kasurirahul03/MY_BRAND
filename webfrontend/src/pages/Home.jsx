@@ -58,7 +58,7 @@ function Home() {
       <section className="relative w-full h-[100dvh] min-h-[560px] overflow-hidden">
 
         <img
-          src={homepage}
+          src="https://res.cloudinary.com/dffutsw2a/image/upload/f_auto/q_auto/wordrobe1.png"
           alt="REIGN new collection"
           className="absolute inset-0 w-full h-full object-cover object-center"
         />
