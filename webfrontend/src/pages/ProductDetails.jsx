@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import {
@@ -77,6 +77,10 @@ function ProductDetails() {
   // Product image
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isImageHovered, setIsImageHovered] = useState(false);
+
+  // Swipe (touch) tracking
+  const touchStartX = useRef(null);
+  const touchStartY = useRef(null);
 
   // Page state
   const [loading, setLoading] = useState(true);
@@ -282,12 +286,45 @@ function ProductDetails() {
   };
 
   /* =====================================================
+     SWIPE (TOUCH) SUPPORT
+  ====================================================== */
+
+  const handleTouchStart = (event) => {
+    touchStartX.current = event.touches[0].clientX;
+    touchStartY.current = event.touches[0].clientY;
+  };
+
+  const handleTouchEnd = (event) => {
+    if (touchStartX.current === null) return;
+
+    const diffX = event.changedTouches[0].clientX - touchStartX.current;
+    const diffY = event.changedTouches[0].clientY - touchStartY.current;
+
+    touchStartX.current = null;
+    touchStartY.current = null;
+
+    // Ignore small movements and up/down scrolling
+    if (Math.abs(diffX) < 50 || Math.abs(diffX) < Math.abs(diffY)) return;
+
+    if (!product?.images || product.images.length <= 1) return;
+
+    if (diffX < 0) {
+      // Swiped left -> next image
+      setCurrentImageIndex((current) => (current + 1) % product.images.length);
+    } else {
+      // Swiped right -> previous image
+      setCurrentImageIndex((current) =>
+        current === 0 ? product.images.length - 1 : current - 1
+      );
+    }
+  };
+
+  /* =====================================================
      MOUSE LEAVE IMAGE
   ====================================================== */
 
   const handleImageMouseLeave = () => {
     setIsImageHovered(false);
-    setCurrentImageIndex(0);
   };
 
   /* =====================================================
@@ -443,10 +480,12 @@ function ProductDetails() {
       <section className="px-5 md:px-10 lg:px-14 py-8 md:py-12">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 max-w-[1500px] mx-auto">
           {/* =================================================
-              PRODUCT IMAGE
+              PRODUCT IMAGE + THUMBNAILS
           ================================================== */}
 
-          <div className="flex justify-center">
+          <div className="flex flex-col items-center">
+            {/* MAIN IMAGE (swipe enabled) */}
+
             <div
               className="
                 relative
@@ -459,25 +498,19 @@ function ProductDetails() {
                 bg-[#eeeeeb]
                 overflow-hidden
               "
+              style={{ touchAction: "pan-y" }}
               onMouseEnter={() => setIsImageHovered(true)}
               onMouseLeave={handleImageMouseLeave}
+              onTouchStart={handleTouchStart}
+              onTouchEnd={handleTouchEnd}
             >
-              {/* IMAGE */}
-
               {currentImage ? (
                 <img
-                  // <img
-                key={currentImage}
-                src={optimize(currentImage, 900)}
-                alt={product.name}
-                  className="
-                    w-full
-                    h-full
-                    object-cover
-                    transition-opacity
-                    duration-700
-                    ease-out
-                  "
+                  key={currentImage}
+                  src={optimize(currentImage, 900)}
+                  alt={product.name}
+                  draggable={false}
+                  className="w-full h-full object-cover select-none"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center">
@@ -487,7 +520,7 @@ function ProductDetails() {
                 </div>
               )}
 
-              {/* LEFT ARROW */}
+              {/* LEFT ARROW (desktop hover) */}
 
               {hasMultipleImages && (
                 <button
@@ -503,21 +536,20 @@ function ProductDetails() {
                     text-black
                     transition-all
                     duration-300
+                    hover:scale-110
 
                     ${
                       isImageHovered
                         ? "opacity-100 translate-x-0"
                         : "opacity-0 -translate-x-2 pointer-events-none"
                     }
-
-                    hover:scale-110
                   `}
                 >
                   <ChevronLeft size={24} strokeWidth={1.2} />
                 </button>
               )}
 
-              {/* RIGHT ARROW */}
+              {/* RIGHT ARROW (desktop hover) */}
 
               {hasMultipleImages && (
                 <button
@@ -533,14 +565,13 @@ function ProductDetails() {
                     text-black
                     transition-all
                     duration-300
+                    hover:scale-110
 
                     ${
                       isImageHovered
                         ? "opacity-100 translate-x-0"
                         : "opacity-0 translate-x-2 pointer-events-none"
                     }
-
-                    hover:scale-110
                   `}
                 >
                   <ChevronRight size={24} strokeWidth={1.2} />
@@ -566,6 +597,46 @@ function ProductDetails() {
                 </div>
               )}
             </div>
+
+            {/* THUMBNAILS */}
+
+            {hasMultipleImages && (
+              <div className="w-full max-w-[450px] mt-3 flex gap-2 overflow-x-auto pb-1">
+                {product.images.map((img, index) => (
+                  <button
+                    key={img + index}
+                    type="button"
+                    onClick={() => setCurrentImageIndex(index)}
+                    aria-label={`View image ${index + 1}`}
+                    className={`
+                      flex-1
+                      min-w-[64px]
+                      aspect-[3/4]
+                      overflow-hidden
+                      bg-[#eeeeeb]
+                      rounded-md
+                      border
+                      transition
+
+                      ${
+                        currentImageIndex === index
+                          ? "border-black border-2"
+                          : "border-black/15 hover:border-black/40"
+                      }
+                    `}
+                  >
+                    <img
+                      src={optimize(img, 150)}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      draggable={false}
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* =================================================
