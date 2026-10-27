@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { optimize } from "../utils/optimizeImage";
 
 function ProductCard({ product }) {
   /* =====================================================
@@ -129,7 +130,7 @@ function ProductCard({ product }) {
 
         {currentImage ? (
           <img
-            src={currentImage}
+            src={optimize(currentImage, 500)}
             alt={name || "Product"}
             className="
               w-full

@@ -19,6 +19,7 @@ import {
 import { useCart } from "../context/CartContext";
 import API from "../services/api";
 import ProductCard from "../components/ProductCard";
+import { optimize } from "../utils/optimizeImage";
 
 /* =====================================================
    PAYMENT LOGOS
@@ -465,9 +466,10 @@ function ProductDetails() {
 
               {currentImage ? (
                 <img
-                  key={currentImage}
-                  src={currentImage}
-                  alt={product.name}
+                  // <img
+                key={currentImage}
+                src={optimize(currentImage, 900)}
+                alt={product.name}
                   className="
                     w-full
                     h-full

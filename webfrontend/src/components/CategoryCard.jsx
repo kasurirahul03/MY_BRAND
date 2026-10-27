@@ -1,3 +1,4 @@
+import { optimize } from "../utils/optimizeImage";
 function CategoryCard({ image, title, description }) {
   return (
     <a
@@ -6,7 +7,7 @@ function CategoryCard({ image, title, description }) {
     >
       {/* Image */}
       <img
-        src={image}
+       src={optimize(image, 500)}
         alt={title}
         className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
       />

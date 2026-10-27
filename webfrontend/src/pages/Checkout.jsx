@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import API from "../services/api";
+import { optimize } from "../utils/optimizeImage";
 
 function Checkout() {
   const navigate = useNavigate();
@@ -339,7 +340,7 @@ function Checkout() {
                     <div className="w-20 h-24 bg-[#e0ded8] overflow-hidden shrink-0">
 
                       <img
-                        src={item.image}
+                        src={optimize(item.image, 300)}
                         alt={item.name}
                         className="w-full h-full object-cover"
                       />

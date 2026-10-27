@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useCart } from "../context/CartContext";
+import { optimize } from "../utils/optimizeImage";
 
 function Cart() {
   const {
@@ -84,7 +85,7 @@ function Cart() {
                     className="aspect-[3/4] overflow-hidden bg-[#e9e8e4]"
                   >
                     <img
-                      src={item.image}
+                      src={optimize(item.image, 300)}
                       alt={item.name}
                       className="w-full h-full object-cover"
                     />

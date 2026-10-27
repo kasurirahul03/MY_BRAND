@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import API from "../services/api";
+import { optimize } from "../utils/optimizeImage";
 
 function Myorders() {
   const [orders, setOrders] = useState([]);
@@ -247,7 +248,7 @@ function Myorders() {
 
                             {item.image ? (
                               <img
-                                src={item.image}
+                                src={optimize(item.image, 300)}
                                 alt={item.name}
                                 className="w-full h-full object-cover"
                               />

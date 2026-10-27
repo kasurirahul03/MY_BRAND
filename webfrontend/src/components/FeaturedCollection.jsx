@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import API from "../services/api";
 import ProductCard from "./ProductCard";
-
+import { optimize } from "../utils/optimizeImage";
 function FeaturedCollection() {
   const navigate = useNavigate();
 
@@ -94,7 +94,7 @@ function FeaturedCollection() {
           >
             <div className="relative aspect-[4/5] overflow-hidden bg-[#e9e8e4]">
               <img
-                src={mainProduct.images?.[0]}
+                src={optimize(mainProduct.images?.[0], 700)}
                 alt={mainProduct.name}
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
