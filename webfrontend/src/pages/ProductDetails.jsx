@@ -451,7 +451,10 @@ function ProductDetails() {
                 relative
                 w-full
                 max-w-[450px]
-                h-[650px]
+                aspect-[3/5]
+                md:aspect-auto
+                md:h-[560px]
+                lg:h-[650px]
                 bg-[#eeeeeb]
                 overflow-hidden
               "
