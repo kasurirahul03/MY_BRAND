@@ -81,6 +81,9 @@ function ProductDetails() {
   // Swipe (touch) tracking
   const touchStartX = useRef(null);
   const touchStartY = useRef(null);
+  const isHorizontalSwipe = useRef(false);
+  const [dragOffset, setDragOffset] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
 
   // Page state
   const [loading, setLoading] = useState(true);
@@ -269,7 +272,9 @@ function ProductDetails() {
       return;
     }
 
-    setCurrentImageIndex((current) => (current + 1) % product.images.length);
+    setCurrentImageIndex((current) =>
+      Math.min(current + 1, product.images.length - 1)
+    );
   };
 
   const handlePreviousImage = (event) => {
@@ -280,42 +285,66 @@ function ProductDetails() {
       return;
     }
 
-    setCurrentImageIndex((current) =>
-      current === 0 ? product.images.length - 1 : current - 1
-    );
+    setCurrentImageIndex((current) => Math.max(current - 1, 0));
   };
 
   /* =====================================================
-     SWIPE (TOUCH) SUPPORT
+     SWIPE (TOUCH) SUPPORT - image follows the finger
   ====================================================== */
 
   const handleTouchStart = (event) => {
     touchStartX.current = event.touches[0].clientX;
     touchStartY.current = event.touches[0].clientY;
+    isHorizontalSwipe.current = false;
   };
 
-  const handleTouchEnd = (event) => {
+  const handleTouchMove = (event) => {
+    if (touchStartX.current === null) return;
+    if (!product?.images || product.images.length <= 1) return;
+
+    const diffX = event.touches[0].clientX - touchStartX.current;
+    const diffY = event.touches[0].clientY - touchStartY.current;
+
+    // Decide once whether this is a sideways swipe or a vertical scroll
+    if (!isHorizontalSwipe.current) {
+      if (Math.abs(diffX) > 8 && Math.abs(diffX) > Math.abs(diffY)) {
+        isHorizontalSwipe.current = true;
+        setIsDragging(true);
+      } else {
+        return;
+      }
+    }
+
+    // Resist dragging past the first / last image
+    const atStart = currentImageIndex === 0 && diffX > 0;
+    const atEnd =
+      currentImageIndex === product.images.length - 1 && diffX < 0;
+
+    setDragOffset(atStart || atEnd ? diffX * 0.3 : diffX);
+  };
+
+  const handleTouchEnd = () => {
     if (touchStartX.current === null) return;
 
-    const diffX = event.changedTouches[0].clientX - touchStartX.current;
-    const diffY = event.changedTouches[0].clientY - touchStartY.current;
+    const swiped = isHorizontalSwipe.current;
+    const offset = dragOffset;
 
     touchStartX.current = null;
     touchStartY.current = null;
+    isHorizontalSwipe.current = false;
 
-    // Ignore small movements and up/down scrolling
-    if (Math.abs(diffX) < 50 || Math.abs(diffX) < Math.abs(diffY)) return;
+    setIsDragging(false);
+    setDragOffset(0);
 
-    if (!product?.images || product.images.length <= 1) return;
+    if (!swiped || !product?.images) return;
 
-    if (diffX < 0) {
-      // Swiped left -> next image
-      setCurrentImageIndex((current) => (current + 1) % product.images.length);
-    } else {
-      // Swiped right -> previous image
+    // Move to the next / previous image if the swipe was long enough
+    if (offset < -50) {
       setCurrentImageIndex((current) =>
-        current === 0 ? product.images.length - 1 : current - 1
+        Math.min(current + 1, product.images.length - 1)
       );
+    } else if (offset > 50) {
+      setCurrentImageIndex((current) => Math.max(current - 1, 0));
     }
   };
 
@@ -378,8 +407,6 @@ function ProductDetails() {
       </main>
     );
   }
-
-  const currentImage = product.images?.[currentImageIndex];
 
   const hasMultipleImages = product.images?.length > 1;
 
@@ -502,16 +529,43 @@ function ProductDetails() {
               onMouseEnter={() => setIsImageHovered(true)}
               onMouseLeave={handleImageMouseLeave}
               onTouchStart={handleTouchStart}
+              onTouchMove={handleTouchMove}
               onTouchEnd={handleTouchEnd}
+              onTouchCancel={handleTouchEnd}
             >
-              {currentImage ? (
-                <img
-                  key={currentImage}
-                  src={optimize(currentImage, 900)}
-                  alt={product.name}
-                  draggable={false}
-                  className="w-full h-full object-cover select-none"
-                />
+              {product.images?.length > 0 ? (
+                <div
+                  className="flex h-full w-full"
+                  style={{
+                    transform: `translate3d(calc(${
+                      -currentImageIndex * 100
+                    }% + ${dragOffset}px), 0, 0)`,
+                    transition: isDragging
+                      ? "none"
+                      : "transform 450ms cubic-bezier(0.22, 1, 0.36, 1)",
+                    willChange: "transform",
+                  }}
+                >
+                  {product.images.map((img, index) => (
+                    <div
+                      key={img + index}
+                      className="h-full w-full shrink-0 grow-0 basis-full bg-[#eeeeeb]"
+                    >
+                      <img
+                        src={optimize(img, 900)}
+                        alt={index === 0 ? product.name : ""}
+                        draggable={false}
+                        loading={
+                          Math.abs(index - currentImageIndex) <= 1
+                            ? "eager"
+                            : "lazy"
+                        }
+                        decoding="async"
+                        className="w-full h-full object-cover select-none"
+                      />
+                    </div>
+                  ))}
+                </div>
               ) : (
                 <div className="w-full h-full flex items-center justify-center">
                   <p className="text-[10px] tracking-[0.2em] uppercase text-black/30">
