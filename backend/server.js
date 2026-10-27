@@ -18,25 +18,33 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// 1. Connect to the DB BEFORE any routes
-// Local server only
-if (process.env.NODE_ENV !== "production") {
-  const PORT = process.env.PORT || 4000;
 
-  connectDB()
-    .then(() => {
-      app.listen(PORT, () => {
-        console.log(`Server running on http://localhost:${PORT}`);
-      });
-    })
-    .catch((err) => {
-      console.error("Failed to start server:", err.message);
-      process.exit(1);
+// ======================================================
+// CONNECT DATABASE BEFORE API REQUESTS
+// ======================================================
+
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    console.error("Database connection failed:", error.message);
+
+    return res.status(500).json({
+      message: "Database connection failed",
     });
-}
-// 2. Then routes
+  }
+});
+
+
+// ======================================================
+// ROUTES
+// ======================================================
+
 app.get("/", (req, res) => {
-  res.json({ message: "REIGN API is running" });
+  res.json({
+    message: "REIGN API is running",
+  });
 });
 
 app.use("/api/auth", authRoutes);
@@ -46,12 +54,24 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/contact", contactRoutes);
 
-// Local server only
+
+// ======================================================
+// LOCAL SERVER ONLY
+// ======================================================
+
 if (process.env.NODE_ENV !== "production") {
-  const PORT = process.env.PORT || 5000;
+  const PORT = process.env.PORT || 4000;
+
   app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+    console.log(
+      `Server running on http://localhost:${PORT}`
+    );
   });
 }
+
+
+// ======================================================
+// VERCEL
+// ======================================================
 
 export default app;
