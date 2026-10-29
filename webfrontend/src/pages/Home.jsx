@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import ProductCard from "../components/ProductCard";
@@ -8,6 +8,7 @@ import BrandStory from "../components/BrandStory";
 import FeaturedCollection from "../components/FeaturedCollection";
 import Newsletter from "../components/Newsletter";
 import Footer from "../components/Footer";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Men from "../assets/Men.png"
 import shirt from "../assets/shirt.png"
 import bottomwear from "../assets/bottomwear.png"
@@ -15,6 +16,204 @@ import shoee from "../assets/shoee.png"
 
 import API from "../services/api";
 import homepage from "../assets/homepage.png";
+
+/* =====================================================
+   HERO SLIDER
+====================================================== */
+
+const EVERYDAY_IMG =
+  "https://res.cloudinary.com/dffutsw2a/image/upload/f_auto/q_auto/Everyday_Better__Premium_Essentials";
+
+// Add more slides here any time
+const heroSlides = [
+  {
+    id: "golden-hour",
+    desktop:
+      "https://res.cloudinary.com/dffutsw2a/image/upload/Golden_Hour_Patio_Apparel_Display.png",
+    mobile:
+      "https://res.cloudinary.com/dffutsw2a/image/upload/f_auto/q_auto/Moody_Floral_Streetwear_in_Golden_Light.png",
+    alt: "REIGN new collection",
+  },
+  {
+    id: "everyday-better",
+    desktop: EVERYDAY_IMG,
+    mobile: EVERYDAY_IMG, // swap in a separate phone image here if you have one
+    alt: "Everyday Better - Premium Essentials",
+  },
+];
+
+const AUTOPLAY_MS = 5000;
+const TRANSITION_MS = 1000;
+
+function HeroSlider() {
+  const n = heroSlides.length;
+
+  // Clone last slide at the start and first slide at the end
+  // so the loop never "rewinds" - it always keeps moving forward smoothly.
+  const extended = [heroSlides[n - 1], ...heroSlides, heroSlides[0]];
+
+  const [index, setIndex] = useState(1);
+  const [animate, setAnimate] = useState(true);
+  const [dragX, setDragX] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const [paused, setPaused] = useState(false);
+
+  const containerRef = useRef(null);
+  const startX = useRef(0);
+  const lockRef = useRef(false);
+
+  const goTo = (i) => {
+    if (lockRef.current) return;
+    lockRef.current = true;
+    setAnimate(true);
+    setIndex(i);
+  };
+
+  const next = () => goTo(index + 1);
+  const prev = () => goTo(index - 1);
+
+  // After sliding onto a clone, silently jump to the real slide
+  const handleTransitionEnd = (e) => {
+    if (e.target !== e.currentTarget || e.propertyName !== "transform") return;
+
+    lockRef.current = false;
+
+    if (index === 0) {
+      setAnimate(false);
+      setIndex(n);
+    } else if (index === n + 1) {
+      setAnimate(false);
+      setIndex(1);
+    }
+  };
+
+  // Re-enable animation right after the silent jump
+  useEffect(() => {
+    if (animate) return;
+    const t = setTimeout(() => setAnimate(true), 50);
+    return () => clearTimeout(t);
+  }, [animate]);
+
+  // Autoplay
+  useEffect(() => {
+    if (paused || dragging) return;
+    const t = setTimeout(() => goTo(index + 1), AUTOPLAY_MS);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, paused, dragging]);
+
+  // ---------- Swipe / drag ----------
+  const onPointerDown = (e) => {
+    if (lockRef.current) return;
+    startX.current = e.clientX;
+    setDragging(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const onPointerMove = (e) => {
+    if (!dragging) return;
+    setDragX(e.clientX - startX.current);
+  };
+
+  const endDrag = () => {
+    if (!dragging) return;
+
+    const width = containerRef.current?.offsetWidth || 1;
+    const threshold = width * 0.15;
+
+    setDragging(false);
+
+    if (dragX < -threshold) next();
+    else if (dragX > threshold) prev();
+
+    setDragX(0);
+  };
+
+  const activeDot = (index - 1 + n) % n;
+
+  return (
+    <section
+      className="relative w-full h-[100dvh] min-h-[560px] overflow-hidden bg-black"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      {/* DRAGGABLE SLIDES */}
+      <div
+        ref={containerRef}
+        className="absolute inset-0 overflow-hidden select-none cursor-grab active:cursor-grabbing"
+        style={{ touchAction: "pan-y" }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+      >
+        <div
+          className="flex h-full"
+          style={{
+            transform: `translateX(calc(${-index * 100}% + ${dragX}px))`,
+            transition:
+              animate && !dragging
+                ? `transform ${TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`
+                : "none",
+          }}
+          onTransitionEnd={handleTransitionEnd}
+        >
+          {extended.map((slide, i) => (
+            <picture
+              key={`${slide.id}-${i}`}
+              className="block h-full w-full min-w-full shrink-0"
+            >
+              {/* Laptop / desktop (768px and wider) */}
+              <source media="(min-width: 768px)" srcSet={slide.desktop} />
+
+              {/* Phone (default) */}
+              <img
+                src={slide.mobile}
+                alt={slide.alt}
+                draggable={false}
+                className="w-full h-full object-cover object-center"
+              />
+            </picture>
+          ))}
+        </div>
+      </div>
+
+      {/* DARK GRADIENT (doesn't block swiping) */}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/50 via-black/5 to-black/50" />
+
+      {/* ARROWS (laptop only) */}
+      <button
+        onClick={prev}
+        aria-label="Previous slide"
+        className="hidden md:flex absolute left-6 top-1/2 -translate-y-1/2 w-11 h-11 items-center justify-center border border-white/40 text-white hover:bg-white hover:text-black transition"
+      >
+        <ChevronLeft size={20} strokeWidth={1.5} />
+      </button>
+
+      <button
+        onClick={next}
+        aria-label="Next slide"
+        className="hidden md:flex absolute right-6 top-1/2 -translate-y-1/2 w-11 h-11 items-center justify-center border border-white/40 text-white hover:bg-white hover:text-black transition"
+      >
+        <ChevronRight size={20} strokeWidth={1.5} />
+      </button>
+
+      {/* DOTS */}
+      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-3">
+        {heroSlides.map((slide, i) => (
+          <button
+            key={slide.id}
+            onClick={() => goTo(i + 1)}
+            aria-label={`Go to slide ${i + 1}`}
+            className={`h-[3px] transition-all duration-500 ${
+              activeDot === i ? "w-10 bg-white" : "w-5 bg-white/40"
+            }`}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
 
 function Home() {
   const [products, setProducts] = useState([]);
@@ -52,59 +251,35 @@ function Home() {
     <main className="w-full min-h-screen bg-[#f8f7f4] overflow-x-hidden">
 
       {/* =====================================================
-          HERO
+          HERO (sliding images - HeroSlider is defined above in this file)
       ====================================================== */}
 
-      <section className="relative w-full h-[100dvh] min-h-[560px] overflow-hidden">
+      <HeroSlider />
 
-        <picture>
-  {/* Laptop / desktop (768px and wider) */}
-  <source
-    media="(min-width: 768px)"
-    srcSet="https://res.cloudinary.com/dffutsw2a/image/upload/Golden_Hour_Patio_Apparel_Display.png"
-  />
+      {/* Old hero text (kept for later, currently disabled)
 
-  {/* Phone (default) */}
-  <img
-    src="https://res.cloudinary.com/dffutsw2a/image/upload/Moody_Floral_Tote_Editorial.png"
-    alt="REIGN new collection"
-    className="absolute inset-0 w-full h-full object-cover object-center"
-  />
-</picture>
+          <p className="text-[10px] md:text-xs tracking-[0.35em] uppercase mb-4">
+            New Collection
+          </p>
 
-        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/5 to-black/50" />
+          <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-[96px] font-light tracking-[-0.04em] leading-[0.9] mb-5">
+            The New
+            <br />
+            Standard.
+          </h1>
 
-        <div className="absolute inset-0 flex items-end">
+          <p className="text-sm md:text-base font-light max-w-md leading-relaxed mb-7">
+            Contemporary essentials designed with intention, crafted for
+            everyday living.
+          </p>
 
-          <div className="text-white w-full px-6 md:px-14 lg:px-20 pb-12 md:pb-16">
-
-            {/* <p className="text-[10px] md:text-xs tracking-[0.35em] uppercase mb-4">
-              New Collection
-            </p>
-
-            <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-[96px] font-light tracking-[-0.04em] leading-[0.9] mb-5">
-              The New
-              <br />
-              Standard.
-            </h1>
-
-            <p className="text-sm md:text-base font-light max-w-md leading-relaxed mb-7">
-              Contemporary essentials designed with intention, crafted for
-              everyday living.
-            </p> */}
-
-            {/* <Link
-              to="/shop"
-              className="inline-block bg-white text-black px-8 py-4 text-[10px] tracking-[0.22em] uppercase hover:bg-black hover:text-white transition-all duration-300"
-            >
-              Shop Collection
-            </Link> */}
-
-          </div>
-
-        </div>
-
-      </section>
+          <Link
+            to="/shop"
+            className="inline-block bg-white text-black px-8 py-4 text-[10px] tracking-[0.22em] uppercase hover:bg-black hover:text-white transition-all duration-300"
+          >
+            Shop Collection
+          </Link>
+      */}
 
 
       {/* =====================================================
