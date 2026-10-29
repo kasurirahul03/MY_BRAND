@@ -22,7 +22,7 @@ import homepage from "../assets/homepage.png";
 ====================================================== */
 
 const EVERYDAY_IMG =
-  "https://res.cloudinary.com/dffutsw2a/image/upload/f_auto/q_auto/Everyday_Better__Premium_Essentials";
+  "https://res.cloudinary.com/dffutsw2a/image/upload/f_auto/q_auto/Luxury_Essentials__Everyday_Better";
 
 // Add more slides here any time
 const heroSlides = [
