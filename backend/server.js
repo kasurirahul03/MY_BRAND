@@ -8,7 +8,7 @@ import uploadRoutes from "./routes/uploadRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import cartRoutes from "./routes/cartRoutes.js";
 import contactRoutes from "./routes/contactRoutes.js";
-
+import customerRoutes from "./routes/customerRoutes.js";
 import connectDB from "./config/db.js";
 
 dotenv.config({ override: true });
@@ -53,6 +53,7 @@ app.use("/api/upload", uploadRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/contact", contactRoutes);
+app.use("/api/customers", customerRoutes);
 
 
 // ======================================================

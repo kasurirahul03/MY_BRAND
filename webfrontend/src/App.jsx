@@ -33,6 +33,7 @@ import AdminProducts from "./admin/Products";
 import AddProduct from "./admin/AddProduct";
 import EditProduct from "./admin/EditProduct";
 import Orders from "./admin/Orders";
+import Customers from "./admin/Customers";
 
 import { CartProvider } from "./context/CartContext";
 import { AuthProvider } from "./context/AuthContext";
@@ -123,6 +124,7 @@ function AppContent() {
             <Route path="products/add" element={<AddProduct />} />
             <Route path="products/edit/:id" element={<EditProduct />} />
             <Route path="orders" element={<Orders />} />
+            <Route path="customers" element={<Customers />} />
           </Route>
         </Routes>
       </main>
