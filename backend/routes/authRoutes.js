@@ -1,133 +1,438 @@
 import express from "express";
-import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import axios from "axios";
+import rateLimit from "express-rate-limit";
+
 import User from "../models/User.js";
 
 const router = express.Router();
 
 
-// =============================
-// REGISTER
-// =============================
-router.post("/register", async (req, res) => {
-  try {
-    const { name, email, phone, password } = req.body;
+// ======================================================
+// LOGIN RATE LIMITER
+// ======================================================
 
-    // Check required fields
-    if (!name || !email || !phone || !password) {
-      return res.status(400).json({
-        message: "All fields are required",
-      });
-    }
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
 
-    // Check if user already exists
-    const existingUser = await User.findOne({ email });
-
-    if (existingUser) {
-      return res.status(400).json({
-        message: "User already exists",
-      });
-    }
-
-    // Hash password
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    // Create user
-    const user = await User.create({
-      name,
-      email,
-      phone,
-      password: hashedPassword,
-    });
-
-    res.status(201).json({
-      message: "Account created successfully",
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-      },
-    });
-
-  } catch (error) {
-    console.error("Register Error:", error);
-
-    res.status(500).json({
-      message: "Server error",
-    });
-  }
+  message: {
+    message: "Too many login attempts. Please try again later.",
+  },
 });
 
 
-// =============================
-// LOGIN
-// =============================
-router.post("/login", async (req, res) => {
+// ======================================================
+// EXTRACT VERIFIED MOBILE
+// ======================================================
+
+const extractVerifiedMobile = (data, accessToken) => {
+  const candidates = [
+    data?.message?.identifier,
+    data?.identifier,
+    data?.data?.identifier,
+    data?.mobile,
+    data?.phone,
+    data?.data?.mobile,
+    data?.data?.phone,
+  ];
+
+  // Try reading the JWT payload
   try {
-    const { email, password } = req.body;
+    const parts = String(accessToken).split(".");
 
-    // Check fields
-    if (!email || !password) {
-      return res.status(400).json({
-        message: "Email and password are required",
-      });
+    if (parts.length === 3) {
+      const payload = JSON.parse(
+        Buffer.from(parts[1], "base64url").toString()
+      );
+
+      candidates.push(
+        payload?.identifier,
+        payload?.mobile,
+        payload?.phone
+      );
     }
+  } catch {
+    // Ignore if token payload cannot be decoded
+  }
 
-    // Find user
-    const user = await User.findOne({ email });
+  const found = candidates.find(
+    (value) =>
+      value &&
+      /^\d{10,13}$/.test(String(value))
+  );
 
-    if (!user) {
-      return res.status(401).json({
-        message: "Invalid email or password",
-      });
-    }
+  return found ? String(found) : null;
+};
 
-    // Compare password
-    const isPasswordCorrect = await bcrypt.compare(
-      password,
-      user.password
-    );
 
-    if (!isPasswordCorrect) {
-      return res.status(401).json({
-        message: "Invalid email or password",
-      });
-    }
+// ======================================================
+// NORMALIZE ADMIN MOBILE
+// ======================================================
 
-    // Create JWT
-    const token = jwt.sign(
-      {
-        userId: user._id,
-        role: user.role,
-      },
-      process.env.JWT_SECRET,
-      {
-        expiresIn: "7d",
+const getAdminMobile = () => {
+  const adminMobile = String(
+    process.env.ADMIN_MOBILE || ""
+  ).replace(/\D/g, "");
+
+  if (!adminMobile) {
+    return null;
+  }
+
+  // If .env contains 10 digits
+  if (/^\d{10}$/.test(adminMobile)) {
+    return `91${adminMobile}`;
+  }
+
+  // If .env contains 12 digits starting with 91
+  if (/^91\d{10}$/.test(adminMobile)) {
+    return adminMobile;
+  }
+
+  return null;
+};
+
+
+// ======================================================
+// VERIFY MSG91 ACCESS TOKEN
+// ======================================================
+
+router.post(
+  "/verify-msg91-token",
+  loginLimiter,
+  async (req, res) => {
+    try {
+      const {
+        name,
+        mobile,
+        accessToken,
+      } = req.body;
+
+
+      // --------------------------------------------------
+      // BASIC VALIDATION
+      // --------------------------------------------------
+
+      if (!name || !mobile || !accessToken) {
+        return res.status(400).json({
+          message:
+            "Name, mobile number and access token are required",
+        });
       }
-    );
 
-    res.status(200).json({
-      message: "Login successful",
-      token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-      },
-    });
 
-  } catch (error) {
-    console.error("Login Error:", error);
+      // --------------------------------------------------
+      // MOBILE VALIDATION
+      // --------------------------------------------------
 
-    res.status(500).json({
-      message: "Server error",
-    });
+      const cleanMobile = String(mobile).replace(/\D/g, "");
+
+      if (!/^91\d{10}$/.test(cleanMobile)) {
+        return res.status(400).json({
+          message: "Invalid mobile number",
+        });
+      }
+
+
+      // --------------------------------------------------
+      // MSG91 AUTH KEY CHECK
+      // --------------------------------------------------
+
+      if (!process.env.MSG91_AUTH_KEY) {
+        console.error(
+          "MSG91_AUTH_KEY is missing"
+        );
+
+        return res.status(500).json({
+          message:
+            "MSG91 is not configured on server",
+        });
+      }
+
+
+      // --------------------------------------------------
+      // JWT SECRET CHECK
+      // --------------------------------------------------
+
+      if (!process.env.JWT_SECRET) {
+        console.error(
+          "JWT_SECRET is missing"
+        );
+
+        return res.status(500).json({
+          message:
+            "JWT secret is not configured on server",
+        });
+      }
+
+
+      // --------------------------------------------------
+      // ADMIN MOBILE CHECK
+      // --------------------------------------------------
+
+      const adminMobile = getAdminMobile();
+
+      if (!adminMobile) {
+        console.error(
+          "ADMIN_MOBILE is missing or invalid"
+        );
+
+        return res.status(500).json({
+          message:
+            "Admin mobile is not configured correctly on server",
+        });
+      }
+
+
+      // --------------------------------------------------
+      // VERIFY ACCESS TOKEN WITH MSG91
+      // --------------------------------------------------
+
+      let msg91Response;
+
+      try {
+        msg91Response = await axios.post(
+          "https://control.msg91.com/api/v5/widget/verifyAccessToken",
+          {
+            authkey:
+              process.env.MSG91_AUTH_KEY,
+
+            "access-token":
+              accessToken,
+          },
+          {
+            headers: {
+              "Content-Type":
+                "application/json",
+            },
+
+            timeout: 15000,
+          }
+        );
+      } catch (error) {
+        console.error(
+          "MSG91 verification request failed"
+        );
+
+        console.error(
+          "Status:",
+          error.response?.status
+        );
+
+        console.error(
+          "Response:",
+          error.response?.data
+        );
+
+        console.error(
+          "Message:",
+          error.message
+        );
+
+        return res.status(401).json({
+          message:
+            "MSG91 access token verification failed",
+        });
+      }
+
+
+      // --------------------------------------------------
+      // LOG MSG91 RESPONSE
+      // --------------------------------------------------
+
+      console.log(
+        "MSG91 verification response:",
+        msg91Response.data
+      );
+
+
+      // --------------------------------------------------
+      // CHECK MSG91 RESPONSE
+      // --------------------------------------------------
+
+      if (
+        !msg91Response.data ||
+        msg91Response.data.type === "error" ||
+        msg91Response.data.success === false
+      ) {
+        return res.status(401).json({
+          message:
+            "MSG91 access token verification failed",
+        });
+      }
+
+
+      // --------------------------------------------------
+      // CHECK VERIFIED MOBILE
+      // --------------------------------------------------
+
+      const verifiedMobile =
+        extractVerifiedMobile(
+          msg91Response.data,
+          accessToken
+        );
+
+
+      if (verifiedMobile) {
+        const normalizedVerifiedMobile =
+          verifiedMobile.startsWith("91")
+            ? verifiedMobile
+            : `91${verifiedMobile}`;
+
+        if (
+          normalizedVerifiedMobile !==
+          cleanMobile
+        ) {
+          console.error(
+            "Mobile number mismatch:",
+            {
+              requested:
+                cleanMobile,
+
+              verified:
+                normalizedVerifiedMobile,
+            }
+          );
+
+          return res.status(401).json({
+            message:
+              "Mobile number mismatch",
+          });
+        }
+      } else {
+        console.warn(
+          "MSG91 response did not contain a mobile identifier."
+        );
+      }
+
+
+      // --------------------------------------------------
+      // DETERMINE ROLE
+      // --------------------------------------------------
+
+      const isAdmin =
+        cleanMobile === adminMobile;
+
+      const role =
+        isAdmin
+          ? "admin"
+          : "customer";
+
+
+      console.log(
+        "Login role:",
+        {
+          mobile:
+            cleanMobile,
+
+          role,
+        }
+      );
+
+
+      // --------------------------------------------------
+      // FIND USER
+      // --------------------------------------------------
+
+      let user =
+        await User.findOne({
+          mobile: cleanMobile,
+        });
+
+
+      // --------------------------------------------------
+      // CREATE USER
+      // --------------------------------------------------
+
+      if (!user) {
+        user = await User.create({
+          name: String(name)
+            .trim()
+            .slice(0, 80),
+
+          mobile: cleanMobile,
+
+          role,
+        });
+
+        console.log(
+          `New ${role} created:`,
+          user._id.toString()
+        );
+      }
+
+
+      // --------------------------------------------------
+      // ENSURE ADMIN ROLE
+      // --------------------------------------------------
+
+      if (
+        isAdmin &&
+        user.role !== "admin"
+      ) {
+        user.role = "admin";
+
+        await user.save();
+
+        console.log(
+          "Admin role assigned:",
+          user._id.toString()
+        );
+      }
+
+
+      // --------------------------------------------------
+      // CREATE JWT
+      // --------------------------------------------------
+
+      const token = jwt.sign(
+        {
+          userId: user._id,
+          role: user.role,
+        },
+
+        process.env.JWT_SECRET,
+
+        {
+          expiresIn: "7d",
+        }
+      );
+
+
+      // --------------------------------------------------
+      // SUCCESS RESPONSE
+      // --------------------------------------------------
+
+      return res.status(200).json({
+        message:
+          "Login successful",
+
+        token,
+
+        user: {
+          id: user._id,
+          name: user.name,
+          mobile: user.mobile,
+          role: user.role,
+        },
+      });
+
+    } catch (error) {
+      console.error(
+        "MSG91 authentication error:",
+        error.response?.data ||
+          error.message
+      );
+
+      return res.status(500).json({
+        message:
+          "Unable to authenticate with MSG91",
+      });
+    }
   }
-});
+);
 
 
 export default router;

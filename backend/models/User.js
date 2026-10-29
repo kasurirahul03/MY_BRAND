@@ -8,23 +8,11 @@ const userSchema = new mongoose.Schema(
       trim: true,
     },
 
-    email: {
+    mobile: {
       type: String,
       required: true,
       unique: true,
-      lowercase: true,
       trim: true,
-    },
-
-    phone: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-
-    password: {
-      type: String,
-      required: true,
     },
 
     role: {

@@ -11,7 +11,7 @@ import contactRoutes from "./routes/contactRoutes.js";
 
 import connectDB from "./config/db.js";
 
-dotenv.config();
+dotenv.config({ override: true });
 
 const app = express();
 
@@ -69,6 +69,7 @@ if (process.env.NODE_ENV !== "production") {
   });
 }
 
+  //  console.log("AUTHKEY ENDS WITH:", process.env.MSG91_AUTH_KEY?.slice(-4));
 
 // ======================================================
 // VERCEL
