@@ -57,11 +57,20 @@ function Home() {
 
       <section className="relative w-full h-[100dvh] min-h-[560px] overflow-hidden">
 
-        <img
-          src="https://res.cloudinary.com/dffutsw2a/image/upload/f_auto/q_auto/Golden_Hour_Patio_Apparel_Display.png"
-          alt="REIGN new collection"
-          className="absolute inset-0 w-full h-full object-cover object-center"
-        />
+        <picture>
+  {/* Laptop / desktop (768px and wider) */}
+  <source
+    media="(min-width: 768px)"
+    srcSet="https://res.cloudinary.com/dffutsw2a/image/upload/Golden_Hour_Patio_Apparel_Display.png"
+  />
+
+  {/* Phone (default) */}
+  <img
+    src="https://res.cloudinary.com/dffutsw2a/image/upload/Moody_Floral_Tote_Editorial.png"
+    alt="REIGN new collection"
+    className="absolute inset-0 w-full h-full object-cover object-center"
+  />
+</picture>
 
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/5 to-black/50" />
 
@@ -69,7 +78,7 @@ function Home() {
 
           <div className="text-white w-full px-6 md:px-14 lg:px-20 pb-12 md:pb-16">
 
-            <p className="text-[10px] md:text-xs tracking-[0.35em] uppercase mb-4">
+            {/* <p className="text-[10px] md:text-xs tracking-[0.35em] uppercase mb-4">
               New Collection
             </p>
 
@@ -82,14 +91,14 @@ function Home() {
             <p className="text-sm md:text-base font-light max-w-md leading-relaxed mb-7">
               Contemporary essentials designed with intention, crafted for
               everyday living.
-            </p>
+            </p> */}
 
-            <Link
+            {/* <Link
               to="/shop"
               className="inline-block bg-white text-black px-8 py-4 text-[10px] tracking-[0.22em] uppercase hover:bg-black hover:text-white transition-all duration-300"
             >
               Shop Collection
-            </Link>
+            </Link> */}
 
           </div>
 
