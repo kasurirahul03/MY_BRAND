@@ -22,7 +22,10 @@ import homepage from "../assets/homepage.png";
 ====================================================== */
 
 const EVERYDAY_IMG =
-  "https://res.cloudinary.com/dffutsw2a/image/upload/f_auto/q_auto/Luxury_Essentials__Everyday_Better";
+  "https://res.cloudinary.com/dffutsw2a/image/upload/f_auto/q_auto/Luxury_Essentials__Everyday_Better.avif";
+
+const Third_image =
+  "https://res.cloudinary.com/dffutsw2a/image/upload/f_auto/q_auto/Linen_Redefined__Sunlit_Textures.avif";
 
 // Add more slides here any time
 const heroSlides = [
@@ -31,7 +34,7 @@ const heroSlides = [
     desktop:
       "https://res.cloudinary.com/dffutsw2a/image/upload/Golden_Hour_Patio_Apparel_Display.png",
     mobile:
-      "https://res.cloudinary.com/dffutsw2a/image/upload/f_auto/q_auto/Moody_Floral_Streetwear_in_Golden_Light.png",
+      "https://res.cloudinary.com/dffutsw2a/image/upload/f_auto/q_auto/Moody_Floral_Streetwear_in_Golden_Light.avif",
     alt: "REIGN new collection",
   },
   {
@@ -39,6 +42,12 @@ const heroSlides = [
     desktop: EVERYDAY_IMG,
     mobile: EVERYDAY_IMG, // swap in a separate phone image here if you have one
     alt: "Everyday Better - Premium Essentials",
+  },
+  {
+    id: "third-image",
+    desktop: Third_image,
+    mobile: Third_image, // swap in a separate phone image here if you have one
+    alt: "Linen Redefined - Sunlit Textures",
   },
 ];
 
