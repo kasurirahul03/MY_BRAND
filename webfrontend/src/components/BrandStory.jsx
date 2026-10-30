@@ -8,7 +8,7 @@ function BrandStory() {
         <div className="relative min-h-[500px] md:min-h-full overflow-hidden">
 
           <img
-            src="https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop&w=1400&q=90"
+            src="https://res.cloudinary.com/dffutsw2a/image/upload/f_auto/q_auto/Moody_Minimalist_Concrete_Clothing_Boutique.png"
             alt="Our approach to fashion"
             className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 hover:scale-105"
           />
