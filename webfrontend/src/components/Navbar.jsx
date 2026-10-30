@@ -331,31 +331,33 @@ function Navbar() {
         `}
       >
         {/* MENU BUTTON */}
-        <button
-          type="button"
-          aria-label={
-            mobileMenuOpen
-              ? "Close menu"
-              : "Open menu"
-          }
-          aria-expanded={mobileMenuOpen}
-          className={iconBtn}
-          onClick={() =>
-            setMobileMenuOpen((prev) => !prev)
-          }
-        >
-          {mobileMenuOpen ? (
-            <X
-              size={20}
-              strokeWidth={1.4}
-            />
-          ) : (
-            <Menu
-              size={20}
-              strokeWidth={1.4}
-            />
-          )}
-        </button>
+        <div className="flex-1 flex items-center justify-start">
+          <button
+            type="button"
+            aria-label={
+              mobileMenuOpen
+                ? "Close menu"
+                : "Open menu"
+            }
+            aria-expanded={mobileMenuOpen}
+            className={iconBtn}
+            onClick={() =>
+              setMobileMenuOpen((prev) => !prev)
+            }
+          >
+            {mobileMenuOpen ? (
+              <X
+                size={20}
+                strokeWidth={1.4}
+              />
+            ) : (
+              <Menu
+                size={20}
+                strokeWidth={1.4}
+              />
+            )}
+          </button>
+        </div>
 
         {/* LOGO */}
         <Link
@@ -377,44 +379,70 @@ function Navbar() {
           />
         </Link>
 
-        {/* CART */}
-        <Link
-          to="/cart"
-          className="relative w-9 h-9 flex items-center justify-center"
-          aria-label="Shopping cart"
-          onClick={() => setMobileMenuOpen(false)}
-        >
-          <ShoppingBag
-            size={20}
-            strokeWidth={1.4}
-          />
+        {/* ACCOUNT + CART */}
+        <div className="flex-1 flex items-center justify-end gap-1">
 
-          {cartCount > 0 && (
-            <span
-              className={`
-                absolute
-                top-0
-                right-0
-                text-[7px]
-                w-3.5
-                h-3.5
-                rounded-full
-                flex
-                items-center
-                justify-center
-                transition-colors
-                duration-300
-                ${
-                  transparent
-                    ? "bg-white text-black"
-                    : "bg-black text-white"
-                }
-              `}
-            >
-              {cartCount}
-            </span>
-          )}
-        </Link>
+          {/* ACCOUNT (mobile) */}
+          <Link
+            to={
+              isAuthenticated
+                ? "/account"
+                : "/login"
+            }
+            className="w-9 h-9 flex items-center justify-center"
+            aria-label={
+              isAuthenticated
+                ? "My account"
+                : "Login"
+            }
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            <UserRound
+              size={20}
+              strokeWidth={1.4}
+            />
+          </Link>
+
+          {/* CART */}
+          <Link
+            to="/cart"
+            className="relative w-9 h-9 flex items-center justify-center"
+            aria-label="Shopping cart"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            <ShoppingBag
+              size={20}
+              strokeWidth={1.4}
+            />
+
+            {cartCount > 0 && (
+              <span
+                className={`
+                  absolute
+                  top-0
+                  right-0
+                  text-[7px]
+                  w-3.5
+                  h-3.5
+                  rounded-full
+                  flex
+                  items-center
+                  justify-center
+                  transition-colors
+                  duration-300
+                  ${
+                    transparent
+                      ? "bg-white text-black"
+                      : "bg-black text-white"
+                  }
+                `}
+              >
+                {cartCount}
+              </span>
+            )}
+          </Link>
+
+        </div>
       </nav>
 
       {/* ================= MOBILE MENU ================= */}
