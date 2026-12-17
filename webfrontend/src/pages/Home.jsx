@@ -1,3 +1,6 @@
+import wideCourtyard from "../assets/aelite-grey-ivory.avif";
+import wideWalnut from "../assets/aelite-grey-cocoa.avif";
+import wideCoast from "../assets/aelite-grey-stripe.avif";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -31,21 +34,20 @@ const Third_image =
 const heroSlides = [
   {
     id: "golden-hour",
-    desktop:
-      "https://res.cloudinary.com/dffutsw2a/image/upload/Golden_Hour_Patio_Apparel_Display.png",
+    desktop: wideCourtyard,
     mobile:
       "https://res.cloudinary.com/dffutsw2a/image/upload/f_auto/q_auto/Moody_Floral_Streetwear_in_Golden_Light.avif",
     alt: "AELITE new collection",
   },
   {
     id: "everyday-better",
-    desktop: EVERYDAY_IMG,
+    desktop: wideWalnut,
     mobile: EVERYDAY_IMG, // swap in a separate phone image here if you have one
     alt: "Everyday Better - Premium Essentials",
   },
   {
     id: "third-image",
-    desktop: Third_image,
+    desktop: wideCoast,
     mobile: Third_image, // swap in a separate phone image here if you have one
     alt: "Linen Redefined - Sunlit Textures",
   },
@@ -142,7 +144,7 @@ function HeroSlider() {
 
   return (
     <section
-      className="relative w-full h-[100dvh] min-h-[560px] overflow-hidden bg-black"
+      className="relative w-full h-[100dvh] min-h-[560px] md:h-[min(56.25vw,100dvh)] md:min-h-[max(48vw,480px)] overflow-hidden bg-black"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
@@ -183,7 +185,7 @@ function HeroSlider() {
                 decoding="async"
                 alt={slide.alt}
                 draggable={false}
-                className="w-full h-full object-cover object-center"
+                className="w-full h-full object-cover object-center md:object-[74%_top]"
               />
             </picture>
           ))}
@@ -191,13 +193,21 @@ function HeroSlider() {
       </div>
 
       {/* DARK GRADIENT (doesn't block swiping) */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/50 via-black/5 to-black/50" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/50 via-black/5 to-black/50 md:hidden" />
+      <div className="hidden md:block absolute inset-0 pointer-events-none" style={{background:"linear-gradient(to bottom,rgba(15,18,22,.37),transparent 24%,transparent 85%,rgba(15,18,22,.19))"}} data-overlay="grey" />
+      <div className="hidden md:block absolute left-[11%] top-[55%] -translate-y-1/2 text-white pointer-events-none">
+        <p className="text-[clamp(10px,0.85vw,16px)] uppercase tracking-[0.31em] mb-3">AELITE / Menswear</p>
+        <h2 style={{fontFamily:"Georgia,serif",fontSize:"5.3vw",lineHeight:0.98,letterSpacing:"-0.045em"}}>
+          {["Soft","Everyday","Fine"][activeDot]}<br/>{["Textures","Essentials","Stripes"][activeDot]}
+        </h2>
+        <Link to="/shop" className="pointer-events-auto inline-block mt-6 border-b border-current pb-1 uppercase text-[11px] tracking-[0.17em]">Shop collection ↗</Link>
+      </div>
 
       {/* ARROWS (laptop only) */}
       <button
         onClick={prev}
         aria-label="Previous slide"
-        className="hidden md:flex absolute left-6 top-1/2 -translate-y-1/2 w-11 h-11 items-center justify-center border border-white/40 text-white hover:bg-white hover:text-black transition"
+        className="hidden md:flex absolute left-6 top-1/2 -translate-y-1/2 w-11 h-11 items-center justify-center border border-black/20 bg-white/65 text-black hover:bg-white transition"
       >
         <ChevronLeft size={20} strokeWidth={1.5} />
       </button>
@@ -205,7 +215,7 @@ function HeroSlider() {
       <button
         onClick={next}
         aria-label="Next slide"
-        className="hidden md:flex absolute right-6 top-1/2 -translate-y-1/2 w-11 h-11 items-center justify-center border border-white/40 text-white hover:bg-white hover:text-black transition"
+        className="hidden md:flex absolute right-6 top-1/2 -translate-y-1/2 w-11 h-11 items-center justify-center border border-black/20 bg-white/65 text-black hover:bg-white transition"
       >
         <ChevronRight size={20} strokeWidth={1.5} />
       </button>

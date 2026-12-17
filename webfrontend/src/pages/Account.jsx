@@ -1,3 +1,4 @@
+import {Link as AeliteAccountLink} from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 function Account() {
@@ -39,18 +40,13 @@ function Account() {
               </p>
             </div>
 
-            <div className="border border-black/10 p-8">
-              <p className="text-[10px] tracking-[0.2em] uppercase text-black/40 mb-4">
-                Orders
-              </p>
-
-              <h2 className="text-lg mb-3">
-                My Orders
-              </h2>
-
-              <p className="text-sm text-black/50">
-                Your orders will appear here.
-              </p>
+            <div className="relative border border-black/10 hover:border-black/50 transition-colors">
+              <AeliteAccountLink to="/orders" className="block h-full p-8 pb-16 focus-visible:outline-2">
+                <p className="text-[10px] tracking-[0.2em] uppercase text-black/50 mb-4">Orders</p>
+                <h2 className="text-lg mb-3 flex justify-between">My Orders <span aria-hidden="true">→</span></h2>
+                <p className="text-sm text-black/60">View your orders and track deliveries</p>
+              </AeliteAccountLink>
+              
             </div>
 
             <div className="border border-black/10 p-8">

@@ -97,7 +97,7 @@ function Navbar() {
       `}
     >
       {/* ================= ANNOUNCEMENT BAR ================= */}
-      <div className="bg-[#111111] text-white text-[9px] tracking-[0.22em] text-center py-2 uppercase">
+      <div className={"bg-[#111111] text-white text-[9px] tracking-[0.22em] text-center py-2 uppercase "+(transparent?"md:bg-transparent":"")}>
         Free shipping on orders above ₹1999
       </div>
 

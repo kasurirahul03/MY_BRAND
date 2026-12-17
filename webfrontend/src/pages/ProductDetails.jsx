@@ -110,7 +110,20 @@ function ReignShirtGuide({ selectedSize }) {
   </>;
 }
 
+function aeliteSizes(p){
+ const sizes=p?.sizes||[];
+ const shirt=/\bshirts?\b/i.test([p?.category,p?.name].join(" ")) ||
+ (p?.productType==="clothing"&&!/trouser|pant|jeans|shorts|bottom/i.test(p.category||""));
+ const labels=shirt?["S","M","L","XL"]:sizes;
+ return labels.map(label=>{
+   const i=sizes.findIndex(x=>String(x).trim().toUpperCase()===String(label).trim().toUpperCase());
+   const available=i>=0&&p.stock>0&&(!p.units?.length||p.units[i]>0);
+   return {label,value:sizes[i],available};
+ });
+}
+
 function ProductDetails() {
+
   const { id } = useParams();
   const navigate = useNavigate();
 
@@ -277,7 +290,13 @@ function ProductDetails() {
      VALIDATE PRODUCT
   ====================================================== */
 
+  const sizeOptions=aeliteSizes(product);
+  const soldOut=sizeOptions.length>0&&!sizeOptions.some(o=>o.available);
   const validateProduct = () => {
+    if(sizeOptions.length&&!sizeOptions.some(o=>o.available&&o.value===selectedSize)){
+      showNotification("error",soldOut?"Out of stock":"Please select an available size.");
+      return false;
+    }
     if (loading) return false;
     if (!product?.stock || product.stock <= 0) {
       showNotification("error", "This product is currently out of stock.");
@@ -857,7 +876,7 @@ function ProductDetails() {
                   SIZE
               ================================================== */}
 
-              {product.sizes?.length > 0 && (
+              {sizeOptions.length > 0 && (
                 <div className="mb-8">
                   <div className="flex justify-between items-center mb-4">
                     <p className="text-[10px] tracking-[0.2em] uppercase">
@@ -870,35 +889,18 @@ function ProductDetails() {
                   </div>
 
                   <div className="border border-black/20 flex w-full">
-                    {product.sizes.map((size, index) => (
-                      <button
-                        key={size}
-                        type="button"
-                        disabled={loading}
-                        onClick={() => setSelectedSize(size)}
-                        className={`
-                          flex-1
-                          h-14
-                          text-xs
-                          tracking-[0.08em]
-                          transition
-
-                          ${
-                            index !== product.sizes.length - 1
-                              ? "border-r border-black/15"
-                              : ""
-                          }
-
-                          ${
-                            selectedSize === size
-                              ? "bg-black text-white"
-                              : "text-black hover:bg-black/[0.04]"
-                          }
-                        `}
-                      >
-                        {size}
-                      </button>
-                    ))}
+                    {sizeOptions.map(({label,value,available},index)=>(
+  <button type="button" key={label} disabled={loading||!available}
+    aria-label={label+(available?"":" unavailable")} aria-pressed={available&&selectedSize===value}
+    onClick={()=>{setSelectedSize(value);setQuantity(1)}}
+    className={"relative flex-1 h-14 text-xs tracking-wider transition "+
+      (index?"border-l border-black/15 ":"")+
+      (!available?"bg-black/[0.035] text-black/50 cursor-not-allowed":
+       selectedSize===value?"bg-black text-white":"hover:bg-black/5")}>
+    <span className={available?"":"line-through"}>{label}</span>
+    {!available&&<span aria-hidden="true" className="absolute right-2 top-1 text-lg leading-none text-black/60">×</span>}
+  </button>
+))}
                   </div>
                 </div>
               )}
@@ -944,7 +946,7 @@ function ProductDetails() {
                     Quantity
                   </p>
 
-                  {product.stock <= 5 && product.stock > 0 && (
+                  {!soldOut && product.stock <= 5 && product.stock > 0 && (
                     <p className="text-[9px] tracking-[0.15em] uppercase text-black/40">
                       Only {product.stock} left
                     </p>
@@ -997,7 +999,7 @@ function ProductDetails() {
               <button
                 type="button"
                 onClick={handleAddToCart}
-                disabled={loading || buying || !product.stock || product.stock <= 0}
+                disabled={soldOut || loading || buying || !product.stock || product.stock <= 0}
                 className="
                   w-full
                   bg-black
@@ -1018,7 +1020,7 @@ function ProductDetails() {
               >
                 <ShoppingBag size={17} strokeWidth={1.5} />
 
-                {product.stock > 0 ? "Add to Bag" : "Out of Stock"}
+                {!soldOut && product.stock > 0 ? "Add to Bag" : "Out of Stock"}
               </button>
 
               {/* =================================================
@@ -1031,7 +1033,7 @@ function ProductDetails() {
                 onFocus={warmCheckout}
                 onPointerDown={warmCheckout}
                 onClick={handleBuyNow}
-                disabled={loading || buying || !product.stock || product.stock <= 0}
+                disabled={soldOut || loading || buying || !product.stock || product.stock <= 0}
                 className="
                   w-full
                   mt-4
@@ -1054,7 +1056,7 @@ function ProductDetails() {
                   disabled:cursor-not-allowed
                 "
               >
-                {buying ? "Please wait…" : "Buy Now"}
+                {soldOut?"Out of Stock":buying ? "Please wait…" : "Buy Now"}
               </button>
 
               {/* SECURE PAYMENT */}

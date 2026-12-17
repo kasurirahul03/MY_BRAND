@@ -87,6 +87,7 @@ const orderSchema = new mongoose.Schema(
           default: "",
         },
 
+        listPrice: { type: Number, min: 0 },
         price: {
           type: Number,
           required: true,

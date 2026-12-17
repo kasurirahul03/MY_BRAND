@@ -102,7 +102,10 @@ router.post("/", async (req, res) => {
     if (!order) {
       const candidate = new Order({ _id, user, directPurchase,
         paymentMethod: cod ? "cod" : "razorpay", paymentStatus: "pending",
-        orderStatus: cod ? "confirmed" : "pending", ...details, items, checkoutHash, checkoutSizes: lines.map(i => i.size),
+        orderStatus: cod ? "confirmed" : "pending", ...details, items: items.map(item=>{
+          const p=products.find(row=>String(row._id)===String(item.product));
+          return {...item,listPrice:Math.max(item.price,Number(p?.oldPrice)||0)};
+        }), checkoutHash, checkoutSizes: lines.map(i => i.size),
         subtotal: amount / 100, totalAmount: amount / 100, shippingCost: 0 });
       await candidate.validate();
       // Fail before exposing Checkout on MongoDB deployments without transactions.

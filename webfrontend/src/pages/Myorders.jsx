@@ -3,6 +3,24 @@ import { Link } from "react-router-dom";
 import API from "../services/api";
 import { optimize } from "../utils/optimizeImage";
 
+const orderMoney=n=>"₹"+(n/100).toLocaleString("en-IN",{maximumFractionDigits:2});
+const cents=n=>Math.round(Number(n||0)*100);
+function priceDetails(order){
+ const rows=order.items||[];
+ const known=rows.length>0&&rows.every(i=>Number.isFinite(i.listPrice));
+ const markdown=known?rows.reduce((v,i)=>v+Math.max(0,cents(i.listPrice)-cents(i.price))*i.quantity,0):0;
+ return {known,original:cents(order.subtotal)+markdown,discount:markdown+cents(order.discount),shipping:cents(order.shippingCost),credit:order.creditPaise||0,actual:cents(order.totalAmount)};
+}
+function OrderPriceSummary({order}){
+ const {known,original,discount,shipping,credit,actual}=priceDetails(order);
+ return <dl className="max-w-sm ml-auto space-y-3 text-sm tabular-nums">
+  <div className="flex justify-between gap-4"><dt>{known?"Total price (MRP)":"Subtotal"}</dt><dd>{orderMoney(original)}</dd></div>
+  <div className="flex justify-between gap-4 text-green-800 font-medium"><dt>{known?"Discount":discount?"Coupon discount":"Original discount"}</dt><dd>{!known&&!discount?"Not recorded":(discount?"−":"")+orderMoney(discount)}</dd></div>
+  {credit>0&&<div className="flex justify-between"><dt>Store credit</dt><dd>−{orderMoney(credit)}</dd></div>}
+  <div className="flex justify-between text-black/60"><dt>Shipping</dt><dd>{shipping?orderMoney(shipping):"Free"}</dd></div>
+  <div className="flex justify-between border-t border-black/15 pt-4 font-semibold"><dt>Actual price</dt><dd>{orderMoney(actual)}</dd></div>
+ </dl>;
+}
 function Myorders() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -298,12 +316,10 @@ function Myorders() {
 
                               </div>
 
-                              <p className="text-sm">
-                                ₹
-                                {Number(
-                                  item.price || 0
-                                ).toLocaleString("en-IN")}
-                              </p>
+                              <p className="text-sm text-right tabular-nums">
+  {item.listPrice>item.price&&<del className="block text-xs text-black/50">{orderMoney(cents(item.listPrice)*item.quantity)}</del>}
+  {orderMoney(cents(item.price)*item.quantity)}
+</p>
 
                             </div>
 
@@ -323,48 +339,7 @@ function Myorders() {
 
                   <div className="border-t border-black/10 p-6 md:p-8">
 
-                    <div className="max-w-sm ml-auto space-y-3">
-
-                      <div className="flex justify-between text-xs text-black/50">
-                        <span>Subtotal</span>
-
-                        <span>
-                          ₹
-                          {Number(
-                            order.subtotal || 0
-                          ).toLocaleString("en-IN")}
-                        </span>
-                      </div>
-
-
-                      <div className="flex justify-between text-xs text-black/50">
-                        <span>Shipping</span>
-
-                        <span>
-                          ₹
-                          {Number(
-                            order.shippingCost || 0
-                          ).toLocaleString("en-IN")}
-                        </span>
-                      </div>
-
-
-                      <div className="border-t border-black/10 pt-4 flex justify-between">
-
-                        <span className="text-[10px] tracking-[0.15em] uppercase">
-                          Total
-                        </span>
-
-                        <span className="text-sm">
-                          ₹
-                          {Number(
-                            order.totalAmount || 0
-                          ).toLocaleString("en-IN")}
-                        </span>
-
-                      </div>
-
-                    </div>
+                    <OrderPriceSummary order={order}/>
 
                   </div>
 
