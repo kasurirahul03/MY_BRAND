@@ -1,3 +1,4 @@
+import { AelitePrice, AeliteSavings } from "../components/AelitePrice";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState, useRef } from "react";
 import { useCart } from "../context/CartContext";
@@ -18,9 +19,9 @@ async function openLivePayment(options) {
   return new Promise((resolve, reject) => {
     const checkout = new window.Razorpay({
       ...options,
-      name: "REIGN",
+      name: "AELITE",
       currency: "INR",
-      description: "REIGN online order",
+      description: "AELITE online order",
       handler: resolve,
       modal: { ondismiss: () => reject(new Error("Checkout closed. If debited, check your orders before retrying.")) },
     });
@@ -122,9 +123,9 @@ function Checkout() {
         id: orderId,
         title: !result?.paid ? "Checking payment" : result.review ? "Payment received" : "Order confirmed",
         message: !result?.paid
-          ? "Do not pay again. Check your orders or contact REIGN with this order number."
+          ? "Do not pay again. Check your orders or contact AELITE with this order number."
           : result.review
-            ? "Your order needs manual review. Please contact REIGN before placing another order."
+            ? "Your order needs manual review. Please contact AELITE before placing another order."
             : "Thank you. Your payment has been verified.",
       });
       if (result?.paid && !direct) bag.fetchCart();
@@ -173,7 +174,7 @@ function Checkout() {
       <section className="px-5 md:px-10 pt-16 md:pt-24 pb-12">
 
         <p className="text-[10px] tracking-[0.3em] uppercase text-black/40 mb-5">
-          REIGN
+          AELITE
         </p>
 
         <h1 className="text-5xl md:text-7xl font-light tracking-tight">
@@ -376,7 +377,7 @@ function Checkout() {
 
                       <img
                         src={optimize(item.image, 300)}
-                        alt={item.name}
+                        alt={aeliteLabel(item.name)}
                         className="w-full h-full object-cover"
                       />
 
@@ -385,7 +386,7 @@ function Checkout() {
                     <div className="flex-1">
 
                       <p className="text-sm mb-1">
-                        {item.name}
+                        {aeliteLabel(item.name)}
                       </p>
 
                       <p className="text-[10px] uppercase tracking-[0.1em] text-black/40">
@@ -396,13 +397,7 @@ function Checkout() {
                         Qty: {item.quantity}
                       </p>
 
-                      <p className="text-sm mt-3">
-                        ₹{(
-                          Number(
-                            String(item.price).replace(/,/g, "")
-                          ) * item.quantity
-                        ).toLocaleString("en-IN")}
-                      </p>
+                      <div className="mt-3"><AelitePrice {...item}/></div>
 
                     </div>
 
@@ -413,6 +408,7 @@ function Checkout() {
               </div>
 
               <div className="border-t border-black/10 mt-8 pt-7 space-y-4">
+                <AeliteSavings items={cartItems}/>
 
                 <div className="flex justify-between text-sm">
 
@@ -483,3 +479,7 @@ function Checkout() {
 }
 
 export default Checkout;
+
+function aeliteLabel(value) {
+  return typeof value === "string" ? value.replace(/\b(?:reign|regin)\b/gi, "AELITE") : value;
+}

@@ -1,3 +1,4 @@
+import wishlistRoutes from "./routes/wishlistRoutes.js";
 import { webhook } from "./routes/livePayments.js";
 import express from "express";
 import cors from "cors";
@@ -45,7 +46,7 @@ app.use(async (req, res, next) => {
 
 app.get("/", (req, res) => {
   res.json({
-    message: "REIGN API is running",
+    message: "AELITE API is running",
   });
 });
 
@@ -54,6 +55,7 @@ app.use("/api/products", productRoutes);
 app.use("/api/upload", uploadRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/cart", cartRoutes);
+app.use("/api/wishlist", wishlistRoutes);
 app.use("/api/contact", contactRoutes);
 app.use("/api/customers", customerRoutes);
 

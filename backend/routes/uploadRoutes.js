@@ -45,7 +45,7 @@ router.post(
       const uploadStream =
         cloudinary.uploader.upload_stream(
           {
-            folder: "reign/products",
+            folder: "AELITE/products",
             resource_type: "image",
           },
 

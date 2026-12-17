@@ -14,7 +14,7 @@ function About() {
 
         <img
           src={fashionImage}
-          alt="REIGN collection"
+          alt="AELITE collection"
           className="absolute inset-0 w-full h-full object-cover"
         />
 
@@ -29,7 +29,7 @@ function About() {
           <div className="flex justify-between items-start">
 
             <p className="text-[9px] md:text-[10px] tracking-[0.35em] uppercase">
-              REIGN / ABOUT
+              AELITE / ABOUT
             </p>
 
             <p className="hidden md:block text-[9px] tracking-[0.25em] uppercase">
@@ -42,7 +42,7 @@ function About() {
           <div className="max-w-5xl">
 
             <p className="text-[10px] tracking-[0.35em] uppercase mb-6">
-              THE REIGN STANDARD
+              THE AELITE STANDARD
             </p>
 
             <h1 className="text-5xl sm:text-6xl md:text-8xl lg:text-[9rem] font-light tracking-[-0.055em] leading-[0.82]">
@@ -97,7 +97,7 @@ function About() {
             <div className="md:col-span-8 md:col-start-5">
 
               <h2 className="text-3xl md:text-5xl lg:text-6xl font-light tracking-[-0.04em] leading-[1.05]">
-                REIGN is not about
+                AELITE is not about
                 <span className="text-black/35">
                   {" "}following the standard.
                 </span>
@@ -139,7 +139,7 @@ function About() {
 
           <img
             src={fashionImage}
-            alt="REIGN fashion"
+            alt="AELITE fashion"
             className="w-full h-full object-cover"
           />
 
@@ -148,7 +148,7 @@ function About() {
           <div className="absolute bottom-7 left-7 md:bottom-12 md:left-12 text-white">
 
             <p className="text-[9px] tracking-[0.3em] uppercase mb-3">
-              REIGN
+              AELITE
             </p>
 
             <p className="text-xl md:text-3xl font-light tracking-tight">
@@ -249,7 +249,7 @@ function About() {
               </h3>
 
               <p className="mt-6 text-sm leading-7 text-black/50">
-                REIGN is a foundation, not a uniform. The clothes
+                AELITE is a foundation, not a uniform. The clothes
                 should reflect the person wearing them — their
                 character, their movement and their identity.
               </p>
@@ -272,7 +272,7 @@ function About() {
         <div className="max-w-7xl mx-auto px-6 md:px-10 lg:px-16 py-28 md:py-40">
 
           <p className="text-[9px] tracking-[0.3em] uppercase text-white/40 mb-12">
-            03 / THE REIGN STANDARD
+            03 / THE AELITE STANDARD
           </p>
 
           <h2 className="text-5xl md:text-7xl lg:text-[8rem] font-light tracking-[-0.055em] leading-[0.88]">
@@ -286,7 +286,7 @@ function About() {
             <br />
 
             <span className="text-white/30">
-              Always REIGN.
+              Always AELITE.
             </span>
 
           </h2>
@@ -395,7 +395,7 @@ function About() {
 
               <img
                 src={lastpageImage}
-                alt="REIGN collection"
+                alt="AELITE collection"
                 className="w-full h-full object-cover"
               />
 
@@ -407,7 +407,7 @@ function About() {
               <div>
 
                 <p className="text-[9px] tracking-[0.3em] uppercase text-black/40">
-                  REIGN
+                  AELITE
                 </p>
 
                 <h2 className="mt-12 text-4xl md:text-5xl lg:text-6xl font-light tracking-[-0.045em] leading-[0.95]">
@@ -454,7 +454,7 @@ function About() {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
 
           <p className="text-[9px] tracking-[0.35em] uppercase text-black/40">
-            REIGN
+            AELITE
           </p>
 
           <p className="text-[9px] tracking-[0.25em] uppercase text-black/30">

@@ -30,7 +30,7 @@ export default function Dashboard() {
   ];
   return <div className="space-y-6">
     <div className="flex flex-wrap justify-between gap-4 items-center">
-      <div><p className={label}>REIGN / All time</p><h2 className="mt-2 text-3xl font-light">Store overview</h2></div>
+      <div><p className={label}>AELITE / All time</p><h2 className="mt-2 text-3xl font-light">Store overview</h2></div>
       <div className="flex gap-2">
         <button aria-label="Refresh totals" className="border border-black/20 p-3" onClick={reload}><RefreshCw size={16}/></button>
         <Link to="/admin/products/add" className="bg-black text-white text-sm px-5 py-3">+ Add product</Link>
@@ -61,9 +61,14 @@ export default function Dashboard() {
       <section className="p-5 bg-white border border-black/10"><h3 className="mb-4 text-lg">Active products · 5 or fewer left</h3>
         {!stock.length && <p>No active products are running low.</p>}
         {stock.map(p => <Link key={p._id} className="flex justify-between gap-3 py-4 border-t border-black/10 text-sm hover:underline" to={"/admin/products?q="+p._id}>
-          {p.name}<span className="text-amber-800 whitespace-nowrap">{p.stock ? p.stock+" left" : "Sold out"}</span>
+          {aeliteLabel(p.name)}<span className="text-amber-800 whitespace-nowrap">{p.stock ? p.stock+" left" : "Sold out"}</span>
         </Link>)}
       </section>
     </div>
   </div>;
+}
+
+
+function aeliteLabel(value) {
+  return typeof value === "string" ? value.replace(/\b(?:reign|regin)\b/gi, "AELITE") : value;
 }

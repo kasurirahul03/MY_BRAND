@@ -1,4 +1,7 @@
+import { useCart } from "../context/CartContext";
+import { AeliteSavings } from "../components/AelitePrice";
 function Shipping() {
+  const { cartItems } = useCart();
   return (
     <main className="min-h-screen bg-[#f8f7f4]">
       {/* Header */}
@@ -13,12 +16,13 @@ function Shipping() {
           </h1>
 
           <p className="mt-5 max-w-2xl text-sm md:text-base text-black/50 leading-7">
-            Everything you need to know about how your REIGN order is
+            Everything you need to know about how your AELITE order is
             processed, shipped, and delivered.
           </p>
         </div>
       </section>
 
+      <div className="max-w-4xl mx-auto px-5"><AeliteSavings items={cartItems}/></div>
       {/* Content */}
       <section className="px-5 md:px-10 lg:px-16 pb-20 md:pb-28">
         <div className="max-w-4xl mx-auto space-y-12">
@@ -58,7 +62,7 @@ function Shipping() {
             </h2>
 
             <p className="text-sm leading-7 text-black/65">
-              REIGN offers delivery across India to serviceable pin codes.
+              AELITE offers delivery across India to serviceable pin codes.
               Availability and delivery timelines may differ depending on
               the destination.
             </p>
@@ -100,7 +104,7 @@ function Shipping() {
             <p className="text-sm leading-7 text-black/65">
               Please make sure that your shipping address, phone number, and
               other delivery details are accurate before completing your
-              order. REIGN may not be responsible for delays or failed
+              order. AELITE may not be responsible for delays or failed
               deliveries caused by incorrect or incomplete information
               provided during checkout.
             </p>
@@ -153,7 +157,7 @@ function Shipping() {
       <section className="border-t border-black/10 px-5 md:px-10 lg:px-16 py-10">
         <div className="max-w-4xl mx-auto">
           <p className="text-[10px] tracking-[0.2em] uppercase text-black/40">
-            Shipping & Delivery · REIGN
+            Shipping & Delivery · AELITE
           </p>
         </div>
       </section>

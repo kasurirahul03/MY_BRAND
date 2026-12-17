@@ -1,3 +1,4 @@
+import { AelitePrice, AeliteSavings } from "../components/AelitePrice";
 import { Link } from "react-router-dom";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useCart } from "../context/CartContext";
@@ -75,7 +76,7 @@ function Cart() {
               {cartItems.map((item) => (
 
                 <div
-                  key={item.id}
+                  key={JSON.stringify([item.id, item.size])}
                   className="py-6 border-b border-black/10 grid grid-cols-[110px_1fr] md:grid-cols-[150px_1fr] gap-5"
                 >
 
@@ -86,7 +87,7 @@ function Cart() {
                   >
                     <img
                       src={optimize(item.image, 300)}
-                      alt={item.name}
+                      alt={aeliteLabel(item.name)}
                       className="w-full h-full object-cover"
                     />
                   </Link>
@@ -104,12 +105,12 @@ function Cart() {
                         to={`/product/${item.id}`}
                         className="text-base md:text-lg"
                       >
-                        {item.name}
+                        {aeliteLabel(item.name)}
                       </Link>
 
                       <p className="text-[10px] tracking-[0.15em] uppercase text-black/40 mt-2">
-                            Size: {item.size}
-                      </p>
+                            Size: {item.size}</p>
+                      <div className="mt-3"><AelitePrice {...item}/></div>
 
                     </div>
 
@@ -185,10 +186,8 @@ function Cart() {
               </h2>
 
               <div className="space-y-4 text-sm">
-
-                <div className="flex justify-between">
-                  <span className="text-black/50">
-                    Subtotal
+                <AeliteSavings items={cartItems}/>
+                <div className="flex justify-between"><span className="text-black/50">Subtotal
                   </span>
 
                   <span>
@@ -245,3 +244,7 @@ function Cart() {
 }
 
 export default Cart;
+
+function aeliteLabel(value) {
+  return typeof value === "string" ? value.replace(/\b(?:reign|regin)\b/gi, "AELITE") : value;
+}

@@ -13,7 +13,7 @@ function Footwear() {
           {/* LABEL */}
 
           <p className="text-[10px] tracking-[0.35em] uppercase text-black/40 mb-8">
-            REIGN / FOOTWEAR
+            AELITE / FOOTWEAR
           </p>
 
 
@@ -68,7 +68,7 @@ function Footwear() {
           <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-4">
 
             <p className="text-[9px] tracking-[0.25em] uppercase text-black/35">
-              THE REIGN COLLECTION
+              THE AELITE COLLECTION
             </p>
 
             <p className="text-[9px] tracking-[0.2em] uppercase text-black/35">

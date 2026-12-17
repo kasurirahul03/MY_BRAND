@@ -58,7 +58,7 @@ const faqs = [
       "Certain sale, promotional, coupon, bundle, or special-offer products may be final sale and may not qualify for return or exchange. Please check the product or promotion terms before purchasing.",
   },
   {
-    question: "How can I contact REIGN?",
+    question: "How can I contact AELITE?",
     answer:
       "For questions regarding orders, products, returns, or other assistance, please use the contact information provided on our website.",
   },
@@ -85,7 +85,7 @@ function FAQ() {
           </h1>
 
           <p className="mt-5 max-w-2xl text-sm md:text-base text-black/50 leading-7">
-            Find answers to some of the most common questions about REIGN,
+            Find answers to some of the most common questions about AELITE,
             orders, delivery, returns, exchanges, and payments.
           </p>
         </div>

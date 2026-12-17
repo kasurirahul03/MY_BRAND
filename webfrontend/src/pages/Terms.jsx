@@ -16,7 +16,7 @@ function Terms() {
 
             <p className="mt-5 text-sm text-black/50 leading-relaxed">
               Please read these terms and conditions carefully before using
-              the REIGN website or purchasing our products.
+              the AELITE website or purchasing our products.
             </p>
           </div>
 
@@ -29,7 +29,7 @@ function Terms() {
               </h2>
 
               <p>
-                These Terms & Conditions govern your use of the REIGN website,
+                These Terms & Conditions govern your use of the AELITE website,
                 including browsing, purchasing products, creating an account,
                 and using any services provided through the website.
               </p>
@@ -129,7 +129,7 @@ function Terms() {
               <p>
                 All content available on this website, including logos,
                 photographs, graphics, text, designs, product images, and
-                branding, belongs to REIGN or its respective content owners
+                branding, belongs to AELITE or its respective content owners
                 and may not be reproduced, copied, distributed, or used
                 without prior written permission.
               </p>
@@ -154,7 +154,7 @@ function Terms() {
               </h2>
 
               <p>
-                REIGN shall not be responsible for delays, interruptions,
+                AELITE shall not be responsible for delays, interruptions,
                 losses, or damages arising from circumstances beyond our
                 reasonable control, including courier delays, technical
                 failures, natural events, or other unforeseen circumstances.

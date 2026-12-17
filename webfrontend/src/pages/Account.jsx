@@ -63,7 +63,7 @@ function Account() {
               </h2>
 
               <p className="text-sm text-black/50 mt-2">
-                REIGN customer account
+                AELITE customer account
               </p>
             </div>
 

@@ -1,3 +1,5 @@
+import { LikeButton } from "../context/Wishlist";
+import { AelitePrice } from "./AelitePrice";
 import { prepareProduct } from "../services/catalog";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
@@ -112,8 +114,8 @@ function ProductCard({ product }) {
 
   if (!product) return null;
   return (
-    <Link
-      to={`/product/${_id}`}
+    <div className="relative min-w-0">
+    <Link to={`/product/${_id}` }
       onFocus={event => { if (event.target === event.currentTarget) prepareProduct(product); }}
       onPointerDown={event => {
         if (event.button === 0 && event.pointerType === "mouse" && !event.target.closest("button"))
@@ -145,7 +147,7 @@ function ProductCard({ product }) {
             src={optimize(currentImage, 500)}
             decoding="async"
             loading="lazy"
-            alt={name || "Product"}
+            alt={aeliteLabel(name) || "Product"}
             className="
               w-full
               h-full
@@ -174,7 +176,7 @@ function ProductCard({ product }) {
                 text-black/30
               "
             >
-              REIGN
+              AELITE
             </span>
           </div>
         )}
@@ -304,15 +306,7 @@ function ProductCard({ product }) {
       <div className="pt-4">
 
         <div
-          className="
-            flex
-            items-start
-            justify-between
-            gap-3
-          "
-        >
-
-          {/* PRODUCT NAME */}
+          className="space-y-1.5 text-left">
 
           <h2
             className="
@@ -322,43 +316,11 @@ function ProductCard({ product }) {
               leading-5
             "
           >
-            {name}
+            {aeliteLabel(name)}
           </h2>
 
 
-          {/* PRICE */}
-
-          <div
-            className="
-              text-right
-              whitespace-nowrap
-            "
-          >
-
-            <span
-              className="
-                text-[11px]
-                md:text-xs
-              "
-            >
-              ₹{Number(price || 0).toLocaleString("en-IN")}
-            </span>
-
-            {oldPrice && (
-              <span
-                className="
-                  block
-                  text-[9px]
-                  text-black/35
-                  line-through
-                  mt-0.5
-                "
-              >
-                ₹{Number(oldPrice).toLocaleString("en-IN")}
-              </span>
-            )}
-
-          </div>
+          <AelitePrice price={price} oldPrice={oldPrice}/>
 
         </div>
 
@@ -380,7 +342,13 @@ function ProductCard({ product }) {
       </div>
 
     </Link>
+    <LikeButton product={product} compact />
+    </div>
   );
 }
 
 export default ProductCard;
+
+function aeliteLabel(value) {
+  return typeof value === "string" ? value.replace(/\b(?:reign|regin)\b/gi, "AELITE") : value;
+}

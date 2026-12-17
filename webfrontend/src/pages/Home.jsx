@@ -35,7 +35,7 @@ const heroSlides = [
       "https://res.cloudinary.com/dffutsw2a/image/upload/Golden_Hour_Patio_Apparel_Display.png",
     mobile:
       "https://res.cloudinary.com/dffutsw2a/image/upload/f_auto/q_auto/Moody_Floral_Streetwear_in_Golden_Light.avif",
-    alt: "REIGN new collection",
+    alt: "AELITE new collection",
   },
   {
     id: "everyday-better",

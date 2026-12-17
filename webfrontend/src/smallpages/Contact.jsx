@@ -29,7 +29,7 @@ function Contact() {
       await API.post("/api/contact", form);
 
       alert(
-        "Thank you for contacting REIGN. We’ll get back to you soon."
+        "Thank you for contacting AELITE. We’ll get back to you soon."
       );
 
       setForm({
@@ -135,7 +135,7 @@ function Contact() {
                   </p>
 
                   <p className="text-sm leading-6 text-black/65">
-                    REIGN
+                    AELITE
                     <br />
                     India
                   </p>
@@ -269,7 +269,7 @@ function Contact() {
       <section className="border-t border-black/10 px-5 md:px-10 lg:px-16 py-16">
         <div className="max-w-6xl mx-auto text-center">
           <p className="text-[10px] tracking-[0.3em] uppercase text-black/40 mb-4">
-            REIGN
+            AELITE
           </p>
 
           <h2 className="text-2xl md:text-4xl font-light tracking-tight">

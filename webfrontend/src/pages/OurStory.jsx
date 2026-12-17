@@ -31,7 +31,7 @@ function OurStory() {
 
           <div className="space-y-6 text-sm md:text-base leading-7 text-black/60">
             <p>
-              REIGN was created with a simple idea — clothing should feel
+              AELITE was created with a simple idea — clothing should feel
               intentional, timeless and distinctly yours.
             </p>
 

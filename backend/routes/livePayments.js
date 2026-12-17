@@ -11,7 +11,7 @@ import { signed, captured, quote, quantities, subtractPurchased } from "./paymen
 const router = express.Router();
 const hash = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const invalid = (res, message) => res.status(409).json({ message });
-const unavailable = res => res.status(503).json({ message: "Payment service unavailable. If debited, do not pay again. Contact REIGN." });
+const unavailable = res => res.status(503).json({ message: "Payment service unavailable. If debited, do not pay again. Contact AELITE." });
 
 function gateway() {
   const { RAZORPAY_KEY_ID: username, RAZORPAY_KEY_SECRET: password,

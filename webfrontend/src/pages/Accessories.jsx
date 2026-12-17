@@ -6,7 +6,7 @@ const Accessories = () => {
       <div className="text-center max-w-xl">
 
         <p className="text-[10px] tracking-[0.35em] uppercase text-black/40 mb-6">
-          REIGN ACCESSORIES
+          AELITE ACCESSORIES
         </p>
 
         <h1 className="text-5xl md:text-7xl font-light tracking-[-0.04em] text-black">
@@ -18,7 +18,7 @@ const Accessories = () => {
         <p className="text-sm md:text-base text-black/50 leading-relaxed tracking-wide">
           A curated collection of accessories is on its way.
           <br />
-          Designed to complete the REIGN aesthetic.
+          Designed to complete the AELITE aesthetic.
         </p>
 
         <p className="mt-10 text-[9px] tracking-[0.3em] uppercase text-black/30">

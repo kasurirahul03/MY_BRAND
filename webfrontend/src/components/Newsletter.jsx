@@ -16,14 +16,14 @@ function Newsletter() {
 
           {/* Main Heading */}
           <h2 className="text-4xl md:text-5xl font-light tracking-tight mb-5">
-            Join the world of REIGN.
+            Join the world of AELITE.
           </h2>
 
 
           {/* Description */}
           <p className="text-sm md:text-base text-black/50 font-light leading-relaxed max-w-md mx-auto mb-10">
             Be the first to discover new collections, exclusive pieces,
-            and stories from the world of REIGN.
+            and stories from the world of AELITE.
           </p>
 
 
@@ -58,7 +58,7 @@ function Newsletter() {
 
           {/* Privacy Text */}
           <p className="text-[9px] text-black/40 mt-5">
-            By subscribing, you agree to receive updates from REIGN.
+            By subscribing, you agree to receive updates from AELITE.
           </p>
 
         </div>

@@ -9,7 +9,7 @@ function ReturnExchange() {
       <section className="px-5 md:px-10 lg:px-14 pt-16 md:pt-24 pb-14">
         <div className="max-w-5xl mx-auto">
           <p className="text-[10px] tracking-[0.3em] uppercase text-black/40 mb-5">
-            REIGN Policies
+            AELITE Policies
           </p>
 
           <h1 className="text-4xl md:text-6xl font-light tracking-[-0.03em]">
@@ -17,7 +17,7 @@ function ReturnExchange() {
           </h1>
 
           <p className="mt-6 max-w-2xl text-sm md:text-base leading-7 text-black/55">
-            We want you to be completely satisfied with your REIGN purchase.
+            We want you to be completely satisfied with your AELITE purchase.
             Please read the following policy carefully before initiating a
             return, exchange, refund, or cancellation request.
           </p>
@@ -32,7 +32,7 @@ function ReturnExchange() {
             {/* 01 */}
             <PolicyItem number="01" title="Return & Exchange Window">
               <p>
-                REIGN offers{" "}
+                AELITE offers{" "}
                 <strong>3 days hassle-free returns and exchanges</strong>{" "}
                 from the date of delivery.
               </p>
@@ -51,7 +51,7 @@ function ReturnExchange() {
               </p>
 
               <p>
-                REIGN also offers reverse pick-up services, subject to
+                AELITE also offers reverse pick-up services, subject to
                 availability in your area.
               </p>
 
@@ -66,7 +66,7 @@ function ReturnExchange() {
             <PolicyItem number="02" title="Defective, Incorrect or Damaged Products">
               <p>
                 Any product received in a defective, incorrect, or damaged
-                condition must be reported to REIGN within{" "}
+                condition must be reported to AELITE within{" "}
                 <strong>24 hours of delivery</strong>.
               </p>
 
@@ -140,7 +140,7 @@ function ReturnExchange() {
               <p>
                 If the courier company is unable to pick up the return
                 shipment, the customer may be required to send the shipment
-                back to the REIGN warehouse address.
+                back to the AELITE warehouse address.
               </p>
 
               <p>
@@ -154,7 +154,7 @@ function ReturnExchange() {
               <p>
                 If your PIN code is not serviceable for reverse pick-up, you
                 will be required to courier the product(s) to the designated
-                REIGN return address at your own cost and risk.
+                AELITE return address at your own cost and risk.
               </p>
 
               <div className="mt-5 border border-black/10 p-5 md:p-6">
@@ -163,7 +163,7 @@ function ReturnExchange() {
                 </p>
 
                 <p className="text-sm leading-6 text-black/60">
-                  REIGN return address will be provided by our support team
+                  AELITE return address will be provided by our support team
                   after your return request is approved.
                 </p>
               </div>
@@ -223,7 +223,7 @@ function ReturnExchange() {
             {/* 10 */}
             <PolicyItem number="10" title="Refunds & Store Credit">
               <p>
-                For approved returns, REIGN provides{" "}
+                For approved returns, AELITE provides{" "}
                 <strong>store credit</strong> equivalent to the eligible
                 order amount, subject to the applicable deductions and
                 conditions described in this policy.
@@ -237,7 +237,7 @@ function ReturnExchange() {
               </p>
 
               <p>
-                REIGN does{" "}
+                AELITE does{" "}
                 <strong>
                   not offer refunds to the original payment method
                 </strong>{" "}
@@ -246,7 +246,7 @@ function ReturnExchange() {
 
               <p>
                 Shipping charges are non-refundable unless otherwise required
-                by applicable law or specifically communicated by REIGN.
+                by applicable law or specifically communicated by AELITE.
               </p>
             </PolicyItem>
 
@@ -269,7 +269,7 @@ function ReturnExchange() {
               </p>
 
               <p>
-                Store credit can be redeemed on the official REIGN website,
+                Store credit can be redeemed on the official AELITE website,
                 subject to the applicable terms.
               </p>
             </PolicyItem>
@@ -282,7 +282,7 @@ function ReturnExchange() {
               </p>
 
               <p>
-                They can only be redeemed on the official REIGN website,
+                They can only be redeemed on the official AELITE website,
                 subject to the applicable redemption terms.
               </p>
             </PolicyItem>
@@ -292,11 +292,11 @@ function ReturnExchange() {
               <p>
                 Shipping charges are <strong>non-refundable</strong> unless
                 otherwise required by applicable law or specifically stated by
-                REIGN.
+                AELITE.
               </p>
 
               <p>
-                REIGN currently offers free shipping on orders above the
+                AELITE currently offers free shipping on orders above the
                 applicable threshold displayed on the website.
               </p>
             </PolicyItem>
@@ -305,7 +305,7 @@ function ReturnExchange() {
             <PolicyItem number="14" title="Order Cancellation">
               <p>
                 An order can only be cancelled if the order has{" "}
-                <strong>not yet been dispatched</strong> from the REIGN
+                <strong>not yet been dispatched</strong> from the AELITE
                 warehouse.
               </p>
 
@@ -316,7 +316,7 @@ function ReturnExchange() {
 
               <p>
                 Customers who wish to cancel an eligible order should contact
-                the REIGN support team as soon as possible with their Order ID.
+                the AELITE support team as soon as possible with their Order ID.
               </p>
             </PolicyItem>
 
@@ -342,7 +342,7 @@ function ReturnExchange() {
               </ul>
 
               <p className="mt-5">
-                REIGN may also exclude specific coupon-based orders from
+                AELITE may also exclude specific coupon-based orders from
                 return or exchange eligibility. Such exclusions will be
                 communicated with the applicable promotion.
               </p>
@@ -365,7 +365,7 @@ function ReturnExchange() {
             {/* 17 */}
             <PolicyItem number="17" title="Policy Changes">
               <p>
-                REIGN reserves the right to update or modify this Returns &
+                AELITE reserves the right to update or modify this Returns &
                 Refunds Policy from time to time.
               </p>
 
@@ -394,7 +394,7 @@ function ReturnExchange() {
             <p className="mt-4 max-w-xl text-sm leading-7 text-black/55">
               If you have any questions regarding returns, exchanges,
               refunds, damaged products, cancellations, or your return
-              request, please contact the REIGN support team.
+              request, please contact the AELITE support team.
             </p>
 
             <div className="mt-7">

@@ -1,8 +1,8 @@
+import { WishlistLink } from "../context/Wishlist";
 import { useEffect, useState, useRef } from "react";
 import {
   Search,
   UserRound,
-  Heart,
   ShoppingBag,
   Menu,
   X,
@@ -123,7 +123,7 @@ function Navbar() {
           <Link to="/" className="flex items-center">
             <img
               src={logo}
-              alt="REIGN"
+              alt="AELITE"
               className={`
                 w-20
                 h-auto
@@ -264,17 +264,7 @@ function Navbar() {
               </Link>
             )}
 
-            {/* WISHLIST */}
-            <button
-              type="button"
-              className={iconBtn}
-              aria-label="Wishlist"
-            >
-              <Heart
-                size={18}
-                strokeWidth={1.4}
-              />
-            </button>
+            <WishlistLink />
 
             {/* CART */}
             <Link
@@ -374,7 +364,7 @@ function Navbar() {
         >
           <img
             src={logo}
-            alt="REIGN"
+            alt="AELITE"
             className={`
               w-20
               h-auto
@@ -387,7 +377,8 @@ function Navbar() {
         </Link>
 
         {/* ACCOUNT + CART */}
-        <div className="flex-1 flex items-center justify-end gap-1">
+        <div className="flex-1 flex items-center justify-end">
+          <WishlistLink />
 
           {/* ACCOUNT (mobile) */}
           <Link
@@ -513,9 +504,8 @@ function Navbar() {
                 Footwear
               </Link>
 
-              <Link
-                to="/about"
-                onClick={() => setMobileMenuOpen(false)}
+              <Link to="/wishlist" className={mobileLink} onClick={() => setMobileMenuOpen(false)}>Wishlist</Link>
+              <Link to="/about" onClick={() => setMobileMenuOpen(false)}
                 className={mobileLink}
               >
                 About

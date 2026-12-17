@@ -40,6 +40,7 @@ export function CartProvider({ children }) {
         name: item.name,
         image: item.image,
         price: item.price,
+        oldPrice: item.oldPrice,
         size: item.size || "",
         quantity: item.quantity,
       }));
@@ -93,6 +94,7 @@ export function CartProvider({ children }) {
         name: item.name,
         image: item.image,
         price: item.price,
+        oldPrice: item.oldPrice,
         size: item.size || "",
         quantity: item.quantity,
       }));
@@ -145,6 +147,7 @@ export function CartProvider({ children }) {
         name: item.name,
         image: item.image,
         price: item.price,
+        oldPrice: item.oldPrice,
         size: item.size || "",
         quantity: item.quantity,
       }));
@@ -190,6 +193,7 @@ export function CartProvider({ children }) {
         name: item.name,
         image: item.image,
         price: item.price,
+        oldPrice: item.oldPrice,
         size: item.size || "",
         quantity: item.quantity,
       }));

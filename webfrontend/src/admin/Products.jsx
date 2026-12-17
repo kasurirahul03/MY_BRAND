@@ -18,7 +18,7 @@ function Products() {
   const filter = useAdminFilter(products, {
     low: p => p.isActive && p.stock <= 5, out: p => p.stock === 0,
     active: p => p.isActive, hidden: p => !p.isActive
-  }, p => [p._id, p.name, p.category, p.productType]);
+  }, p => [p._id, aeliteLabel(p.name), p.category, p.productType]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -188,7 +188,7 @@ function Products() {
           </h2>
 
           <p className="text-sm text-black/40 mt-2">
-            Start building your REIGN collection.
+            Start building your AELITE collection.
           </p>
 
           <Link
@@ -293,7 +293,7 @@ function Products() {
                           <div>
 
                             <p className="text-sm">
-                              {product.name}
+                              {aeliteLabel(product.name)}
                             </p>
 
                             <p className="text-[10px] text-black/35 mt-1">
@@ -465,3 +465,8 @@ function Products() {
 }
 
 export default Products;
+
+
+function aeliteLabel(value) {
+  return typeof value === "string" ? value.replace(/\b(?:reign|regin)\b/gi, "AELITE") : value;
+}

@@ -10,7 +10,7 @@ function Footer() {
           <div>
 
             <h2 className="text-2xl tracking-[0.25em] font-medium mb-6">
-              REIGN
+              AELITE
             </h2>
 
             <p className="text-sm text-white/50 leading-relaxed max-w-xs">
@@ -144,7 +144,7 @@ function Footer() {
         <div className="border-t border-white/10 mt-16 pt-8">
 
           <p className="text-[10px] text-white/30 tracking-[0.1em]">
-            © {new Date().getFullYear()} REIGN. All rights reserved.
+            © {new Date().getFullYear()} AELITE. All rights reserved.
           </p>
 
         </div>

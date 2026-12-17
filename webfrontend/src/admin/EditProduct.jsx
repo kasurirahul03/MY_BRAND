@@ -476,7 +476,7 @@ function EditProduct() {
           </h1>
 
           <p className="text-sm text-black/45 mt-2">
-            Update your REIGN product.
+            Update your AELITE product.
           </p>
 
         </div>

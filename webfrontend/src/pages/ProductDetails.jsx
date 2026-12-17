@@ -1,9 +1,11 @@
+import { LikeButton } from "../context/Wishlist";
+import { AelitePrice } from "../components/AelitePrice";
+import { Link as ShoppingLink } from "react-router-dom";
 import { preview, loadProduct, related, heroWidth } from "../services/catalog";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import {
-  Heart,
   Minus,
   Plus,
   ShoppingBag,
@@ -318,7 +320,7 @@ function ProductDetails() {
     submitting.current = true;
     setBuying(true);
     try {
-      const item = { id, size: selectedSize, quantity, price: Number(product.price),
+      const item = { id, size: selectedSize, quantity, price: Number(product.price), oldPrice: product.oldPrice,
         name: product.name, image: product.images?.[0] || "" };
       const purchaseId = crypto.randomUUID();
       let delivery = null;
@@ -555,7 +557,7 @@ function ProductDetails() {
 
             <div className="flex-1">
               <p className="text-[9px] tracking-[0.2em] uppercase text-black/40 mb-1">
-                {notification.type === "success" ? "REIGN" : "Attention"}
+                {notification.type === "success" ? "AELITE" : "Attention"}
               </p>
 
               <p className="text-xs tracking-[0.02em]">
@@ -665,7 +667,7 @@ function ProductDetails() {
                           backgroundImage: "url(" + JSON.stringify(optimize(img, 500)) + ")",
                           backgroundSize: "cover", backgroundPosition: "center"
                         } : undefined}
-                        alt={index === 0 ? product.name : ""}
+                        alt={index === 0 ? aeliteLabel(product.name) : ""}
                         draggable={false}
                         loading={
                           index === currentImageIndex
@@ -819,43 +821,13 @@ function ProductDetails() {
 
               <div className="flex items-start justify-between gap-6 mb-5">
                 <h1 className="text-3xl md:text-5xl font-light tracking-[-0.03em] leading-tight">
-                  {product.name}
+                  {aeliteLabel(product.name)}
                 </h1>
 
-                <button
-                  type="button"
-                  className="
-                    w-11
-                    h-11
-                    border
-                    border-black/10
-                    rounded-full
-                    flex
-                    items-center
-                    justify-center
-                    shrink-0
-                    hover:bg-black
-                    hover:text-white
-                    transition
-                  "
-                >
-                  <Heart size={18} strokeWidth={1.5} />
-                </button>
+                <LikeButton product={product} />
               </div>
 
-              {/* PRICE */}
-
-              <div className="flex items-center gap-4 mb-8">
-                <p className="text-lg">
-                  ₹{product.price?.toLocaleString("en-IN")}
-                </p>
-
-                {product.oldPrice && (
-                  <p className="text-sm text-black/30 line-through">
-                    ₹{product.oldPrice?.toLocaleString("en-IN")}
-                  </p>
-                )}
-              </div>
+              <div className="mb-8"><AelitePrice large price={product.price} oldPrice={product.oldPrice}/></div>
 
               {/* DESCRIPTION */}
 
@@ -866,7 +838,7 @@ function ProductDetails() {
                       showFullDescription ? "" : "line-clamp-3"
                     }`}
                   >
-                    {product.description}
+                    {aeliteLabel(product.description)}
                   </p>
 
                   {product.description.length > 120 && (
@@ -1107,34 +1079,20 @@ function ProductDetails() {
                 </div>
               </div>
 
-              {/* TRUST FEATURES - 4 IN ONE LINE */}
-
-              <div className="mt-7 py-6 border-y border-black/10">
-                <div className="flex items-center justify-between">
-                  {[
-                    { icon: BadgeCheck, line1: "Premium", line2: "Quality" },
-                    { icon: Truck, line1: "Fast", line2: "Delivery" },
-                    { icon: PackageCheck, line1: "Easy", line2: "Returns" },
-                    { icon: ShieldCheck, line1: "Verified", line2: "Store" },
-                  ].map(({ icon: Icon, line1, line2 }, index) => (
-                    <Fragment key={line1}>
-                      {index !== 0 && (
-                        <div className="h-10 w-px bg-black/15 shrink-0" />
-                      )}
-
-                      <div className="flex-1 flex flex-col items-center text-center px-1">
-                        <Icon size={24} strokeWidth={1.4} />
-
-                        <p className="mt-2 text-[8px] sm:text-[9px] tracking-[0.04em] uppercase leading-4">
-                          {line1}
-                          <br />
-                          {line2}
-                        </p>
-                      </div>
-                    </Fragment>
-                  ))}
-                </div>
-              </div>
+              <nav aria-label="Shopping information" className="mt-7 py-4 border-y border-black/10 grid grid-cols-4 divide-x divide-black/10">
+                {[
+                  [BadgeCheck,"Premium","Quality","/about"],
+                  [Truck,"Fast","Delivery","/fast-delivery"],
+                  [PackageCheck,"Easy","Returns","/returns"],
+                  [ShieldCheck,"Verified","Store","/verified-store"],
+                ].map(([Icon, first, second, to]) => (
+                  <ShoppingLink key={to} to={to} state={{ productId: id }}
+                    className="group flex min-w-0 flex-col items-center justify-center gap-2 py-3 text-center hover:bg-black/5 active:bg-black/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 transition-colors">
+                    <Icon aria-hidden="true" size={24} strokeWidth={1.4} className="motion-safe:transition-transform motion-safe:group-hover:-translate-y-1"/>
+                    <span className="text-[9px] sm:text-[10px] uppercase tracking-wider leading-4 group-hover:underline underline-offset-4">{first}<br/>{second}</span>
+                  </ShoppingLink>
+                ))}
+              </nav>
 
               {/* PRODUCT ID */}
 
@@ -1258,3 +1216,8 @@ function ProductDetails() {
 }
 
 export default ProductDetails;
+
+
+function aeliteLabel(value) {
+  return typeof value === "string" ? value.replace(/\b(?:reign|regin)\b/gi, "AELITE") : value;
+}

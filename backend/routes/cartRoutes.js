@@ -5,6 +5,22 @@ import authMiddleware from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
+async function withListPrices(cart) {
+  const result = cart.toObject();
+  if (!result.items.length) return result;
+  try {
+    const rows = await Product.find({ _id: { $in: result.items.map(i=>i.product) }, isActive:true })
+      .select("price oldPrice").lean();
+    const index = new Map(rows.map(p=>[String(p._id),p]));
+    for (const item of result.items) {
+      const p = index.get(String(item.product));
+      if (p && p.price === item.price && p.oldPrice > item.price) item.oldPrice = p.oldPrice;
+    }
+  } catch { /* A missing comparison price must not interrupt a cart update. */ }
+  return result;
+}
+
+
 /*
   GET /api/cart
   Get logged-in user's cart
@@ -22,7 +38,7 @@ router.get("/", authMiddleware, async (req, res) => {
       });
     }
 
-    res.status(200).json(cart);
+    res.status(200).json(await withListPrices(cart));
   } catch (error) {
     console.error("Get Cart Error:", error);
     res.status(500).json({
@@ -126,7 +142,7 @@ router.post("/", authMiddleware, async (req, res) => {
 
     res.status(200).json({
       message: "Product added to cart",
-      cart,
+      cart: await withListPrices(cart),
     });
   } catch (error) {
     console.error("Add Cart Error:", error);
@@ -200,7 +216,7 @@ router.put("/item", authMiddleware, async (req, res) => {
 
     res.status(200).json({
       message: "Cart updated",
-      cart,
+      cart: await withListPrices(cart),
     });
   } catch (error) {
     console.error("Update Cart Error:", error);
@@ -248,7 +264,7 @@ router.delete("/item", authMiddleware, async (req, res) => {
 
     res.status(200).json({
       message: "Product removed from cart",
-      cart,
+      cart: await withListPrices(cart),
     });
   } catch (error) {
     console.error("Remove Cart Item Error:", error);
@@ -285,7 +301,7 @@ router.delete("/clear", authMiddleware, async (req, res) => {
 
     res.status(200).json({
       message: "Cart cleared",
-      cart,
+      cart: await withListPrices(cart),
     });
   } catch (error) {
     console.error("Clear Cart Error:", error);

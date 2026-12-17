@@ -15,7 +15,7 @@ function Privacy() {
           </h1>
 
           <p className="mt-6 text-sm text-black/50">
-            Your privacy matters to us. This policy explains how REIGN
+            Your privacy matters to us. This policy explains how AELITE
             collects, uses and protects your information.
           </p>
 
@@ -61,7 +61,7 @@ function Privacy() {
 
             <p className="text-sm md:text-base leading-7 text-black/60">
               Payments are processed through our payment service providers.
-              REIGN does not directly store your complete card or banking
+              AELITE does not directly store your complete card or banking
               credentials on its servers.
             </p>
           </section>
@@ -139,7 +139,7 @@ function Privacy() {
 
             <p className="text-sm md:text-base text-black/60">
               If you have questions about this Privacy Policy, please
-              contact REIGN through the contact information provided on
+              contact AELITE through the contact information provided on
               our website.
             </p>
           </section>

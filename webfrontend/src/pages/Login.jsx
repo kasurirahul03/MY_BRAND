@@ -612,7 +612,7 @@ function Login() {
             <p className="text-[10px] tracking-[0.3em] uppercase text-black/40 mb-5">
 
               {step === "mobile"
-                ? "Welcome to REIGN"
+                ? "Welcome to AELITE"
                 : "Verification"}
 
             </p>

@@ -55,7 +55,7 @@ function AdminLayout() {
             to="/"
             className="text-xl tracking-[0.3em] font-medium"
           >
-            REIGN
+            AELITE
           </Link>
 
           <p className="text-[9px] tracking-[0.25em] uppercase text-white/40 mt-3">
@@ -135,7 +135,7 @@ function AdminLayout() {
 
           <div>
             <p className="text-[9px] tracking-[0.25em] uppercase text-black/40">
-              REIGN
+              AELITE
             </p>
 
             <h1 className="text-lg font-light mt-1">

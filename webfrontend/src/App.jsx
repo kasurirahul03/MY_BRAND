@@ -1,3 +1,6 @@
+import { WishlistProvider } from "./context/Wishlist";
+import WishlistPage from "./pages/WishlistPage";
+import AeliteStoreGuide from "./pages/AeliteStoreGuide";
 import { lazy, Suspense, useLayoutEffect } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 
@@ -66,6 +69,9 @@ function AppContent() {
       <main className="flex-1 min-h-[80vh]">
         <Suspense fallback={<div role="status" className="p-12 text-center">Loading…</div>}>
         <Routes>
+          <Route path="/wishlist" element={<WishlistPage />} />
+          <Route path="/fast-delivery" element={<AeliteStoreGuide delivery />} />
+          <Route path="/verified-store" element={<AeliteStoreGuide />} />
           {/* PUBLIC ROUTES */}
           <Route path="/" element={<Home />} />
           <Route path="/shop" element={<Shop />} />
@@ -142,7 +148,7 @@ function App() {
     <BrowserRouter>
       <AuthProvider>
         <CartProvider>
-          <AppContent />
+          <WishlistProvider><AppContent /></WishlistProvider>
         </CartProvider>
       </AuthProvider>
     </BrowserRouter>

@@ -31,7 +31,7 @@ function report(rows) {
   const csv = cells.map(row=>row.map(v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(",")).join("\r\n");
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
-  link.download = "REIGN-orders-"+day(Date.now())+".csv";
+  link.download = "AELITE-orders-"+day(Date.now())+".csv";
   document.body.appendChild(link); link.click(); link.remove();
   setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 }
@@ -97,7 +97,7 @@ function Detail({o,close,apply,download}) {
       </section>
       <section>{o.items.map((i,k)=><div key={k} className="flex items-center gap-3 border-t border-black/10 py-3">
         {i.image && <img className="w-12 h-16 object-cover" src={optimize(i.image,150)} alt=""/>}
-        <div className="flex-1">{i.name}<p className="text-xs text-black/60">Size {i.size} · Qty {i.quantity} × {price(i.price)}</p></div>{price(i.price*i.quantity)}</div>)}</section>
+        <div className="flex-1">{aeliteLabel(i.name)}<p className="text-xs text-black/60">Size {i.size} · Qty {i.quantity} × {price(i.price)}</p></div>{price(i.price*i.quantity)}</div>)}</section>
       {o.razorpayOrderId && <p>Razorpay order {o.razorpayOrderId}<br/>{o.razorpayPaymentId && "Payment "+o.razorpayPaymentId}</p>}
       {o.trackingNumber && <p>{o.courier} · {o.trackingNumber}</p>}
       <fieldset disabled={saving} className="space-y-4">
@@ -139,7 +139,7 @@ export default function Orders() {
   const [loading,setLoading]=useState(true);
   const [down,setDown]=useState("");
   const f=useAdminFilter(orders.filter(o=>(!from||day(o.createdAt)>=from)&&(!to||day(o.createdAt)<=to)),filters,
-    o=>[o._id,customer(o),o.email,o.phone,o.user?._id,o.trackingNumber,o.razorpayPaymentId,o.razorpayOrderId,...o.items.map(i=>i.name)]);
+    o=>[o._id,customer(o),o.email,o.phone,o.user?._id,o.trackingNumber,o.razorpayPaymentId,o.razorpayOrderId,...o.items.map(i=>aeliteLabel(i.name))]);
   const selected=orders.find(o=>o._id===active);
   useEffect(()=>{
     const controller=new AbortController();
@@ -187,4 +187,9 @@ export default function Orders() {
     {selected&&<Detail key={active} o={selected} close={()=>setActive("")} download={download}
       apply={(id,changes)=>setOrders(rows=>rows.map(o=>o._id===id?{...o,...changes}:o))}/>}
   </div>;
+}
+
+
+function aeliteLabel(value) {
+  return typeof value === "string" ? value.replace(/\b(?:reign|regin)\b/gi, "AELITE") : value;
 }

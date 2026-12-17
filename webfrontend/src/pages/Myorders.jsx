@@ -254,13 +254,13 @@ function Myorders() {
                             {item.image ? (
                               <img
                                 src={optimize(item.image, 300)}
-                                alt={item.name}
+                                alt={aeliteLabel(item.name)}
                                 className="w-full h-full object-cover"
                               />
                             ) : (
                               <div className="w-full h-full flex items-center justify-center">
                                 <span className="text-[8px] tracking-[0.15em] text-black/30">
-                                  REIGN
+                                  AELITE
                                 </span>
                               </div>
                             )}
@@ -277,7 +277,7 @@ function Myorders() {
                               <div>
 
                                 <h2 className="text-sm">
-                                  {item.name}
+                                  {aeliteLabel(item.name)}
                                 </h2>
 
                                 {item.size && (
@@ -383,3 +383,7 @@ function Myorders() {
 }
 
 export default Myorders;
+
+function aeliteLabel(value) {
+  return typeof value === "string" ? value.replace(/\b(?:reign|regin)\b/gi, "AELITE") : value;
+}

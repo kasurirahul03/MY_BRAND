@@ -31,9 +31,9 @@ router.post("/", async (req, res) => {
       from: process.env.EMAIL_USER,
       to: "rahulkasuri03@gmail.com",
       replyTo: email,
-      subject: `REIGN Contact: ${subject}`,
+      subject: `AELITE Contact: ${subject}`,
       text: `
-New message from REIGN Contact Form
+New message from AELITE Contact Form
 
 Name: ${name}
 Email: ${email}
@@ -44,7 +44,7 @@ Message:
 ${message}
       `,
       html: `
-        <h2>New REIGN Contact Message</h2>
+        <h2>New AELITE Contact Message</h2>
 
         <p><strong>Name:</strong> ${name}</p>
         <p><strong>Email:</strong> ${email}</p>
