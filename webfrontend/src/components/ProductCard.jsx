@@ -114,7 +114,7 @@ function ProductCard({ product }) {
   return (
     <Link
       to={`/product/${_id}`}
-      onFocus={() => prepareProduct(product)}
+      onFocus={event => { if (event.target === event.currentTarget) prepareProduct(product); }}
       onPointerDown={event => {
         if (event.button === 0 && event.pointerType === "mouse" && !event.target.closest("button"))
           prepareProduct(product, true);

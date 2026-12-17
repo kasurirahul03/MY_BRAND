@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
   Search,
   UserRound,
@@ -48,16 +48,23 @@ function Navbar() {
     setMobileMenuOpen(false);
   }, [location.pathname]);
 
-  // Prevent background page scrolling when mobile menu is open
+  const drawerRef = useRef(null);
   useEffect(() => {
-    if (mobileMenuOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-
+    if (!mobileMenuOpen) return;
+    const drawer = drawerRef.current;
+    const desktop = window.matchMedia("(min-width: 48rem)");
+    if (desktop.matches) { setMobileMenuOpen(false); return; }
+    const previous = document.body.style.overflow;
+    const trigger = document.activeElement;
+    const dismiss = () => setMobileMenuOpen(false);
+    desktop.addEventListener("change", dismiss);
+    document.body.style.overflow = "hidden";
+    drawer.showModal();
     return () => {
-      document.body.style.overflow = "";
+      desktop.removeEventListener("change", dismiss);
+      drawer.close();
+      document.body.style.overflow = previous;
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     };
   }, [mobileMenuOpen]);
 
@@ -74,7 +81,7 @@ function Navbar() {
     "w-9 h-9 flex items-center justify-center hover:opacity-50 transition-opacity duration-200";
 
   const mobileLink =
-    "py-5 border-b border-black/10 text-sm tracking-[0.18em] uppercase";
+    "py-4 border-b border-black/10 text-[12px] tracking-[0.14em] uppercase";
 
   return (
     <header
@@ -339,7 +346,7 @@ function Navbar() {
                 ? "Close menu"
                 : "Open menu"
             }
-            aria-expanded={mobileMenuOpen}
+            aria-expanded={mobileMenuOpen} aria-haspopup="dialog"
             className={iconBtn}
             onClick={() =>
               setMobileMenuOpen((prev) => !prev)
@@ -447,19 +454,22 @@ function Navbar() {
 
       {/* ================= MOBILE MENU ================= */}
       {mobileMenuOpen && (
-        <div
-          className="
-            md:hidden
-            fixed
-            inset-0
-            z-40
-            bg-[#f8f7f4]
-            text-[#111111]
-            overflow-y-auto
-          "
-        >
-          <div className="pt-[105px] px-6 pb-10">
-
+        <dialog ref={drawerRef} id="reign-mobile-drawer" aria-label="Mobile navigation"
+          onCancel={event => { event.preventDefault(); setMobileMenuOpen(false); }}
+          onClick={event => { if (event.target === event.currentTarget) setMobileMenuOpen(false); }}
+          className="backdrop:bg-black/40"
+          style={{ position: "fixed", inset: "0 auto 0 0", margin: 0, padding: 0,
+            width: "62.5vw", maxWidth: "none", height: "100dvh", maxHeight: "100dvh",
+            overflow: "hidden", border: 0, background: "#f8f7f4", color: "#111" }}>
+          <div className="h-full overflow-y-auto overscroll-contain px-4 pb-8">
+            <div className="sticky top-0 z-10 flex justify-end bg-[#f8f7f4]"
+              style={{ paddingTop: "max(8px, env(safe-area-inset-top))" }}>
+              <button type="button" aria-label="Close menu"
+                className="flex items-center justify-center w-11 h-11 -mr-2 text-black"
+                onClick={() => setMobileMenuOpen(false)}>
+                <X size={24} strokeWidth={1.7} />
+              </button>
+            </div>
             {/* NAVIGATION LINKS */}
             <div className="flex flex-col">
 
@@ -554,7 +564,7 @@ function Navbar() {
             )}
 
           </div>
-        </div>
+        </dialog>
       )}
     </header>
   );

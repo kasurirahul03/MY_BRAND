@@ -3,12 +3,12 @@ import {
   Package,
   ShoppingBag,
   Users,
-  Plus,
+
   ArrowLeft,
   LogOut,
 } from "lucide-react";
 
-import { Link, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 function AdminLayout() {
@@ -30,11 +30,6 @@ function AdminLayout() {
       name: "Products",
       path: "/admin/products",
       icon: Package,
-    },
-    {
-      name: "Add Product",
-      path: "/admin/products/add",
-      icon: Plus,
     },
     {
       name: "Orders",
@@ -81,10 +76,10 @@ function AdminLayout() {
               const Icon = item.icon;
 
               return (
-                <Link
+                <NavLink end
                   key={item.path}
                   to={item.path}
-                  className="flex items-center gap-4 px-4 py-3.5 text-[10px] tracking-[0.15em] uppercase text-white/60 hover:text-white hover:bg-white/5 transition"
+                  className="flex items-center gap-4 px-4 py-3.5 text-[10px] tracking-[0.15em] uppercase text-white/60 aria-[current=page]:bg-white/10 aria-[current=page]:text-white hover:text-white hover:bg-white/5 transition"
                 >
                   <Icon
                     size={16}
@@ -92,7 +87,7 @@ function AdminLayout() {
                   />
 
                   <span>{item.name}</span>
-                </Link>
+                </NavLink>
               );
             })}
 
@@ -162,6 +157,12 @@ function AdminLayout() {
 
         </header>
 
+        <nav aria-label="Admin sections" className="md:hidden flex flex-wrap gap-2 p-3 border-b border-black/10">
+          {navItems.map(item => <NavLink key={item.path} to={item.path} end
+            className={({isActive}) => "py-2 px-3 text-xs " + (isActive ? "bg-black text-white" : "bg-white")}>{item.name}</NavLink>)}
+          <Link className="p-2 text-xs underline" to="/">Store</Link>
+          <button className="p-2 text-xs underline" onClick={handleLogout}>Log out</button>
+        </nav>
         {/* Page Content */}
         <main className="p-6 md:p-10">
           <Outlet />

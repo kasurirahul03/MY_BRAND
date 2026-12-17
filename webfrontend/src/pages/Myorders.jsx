@@ -219,6 +219,8 @@ function Myorders() {
                           )}`}
                         >
                           {order.orderStatus || "Pending"}
+                          {order.paymentMethod === "cod" && (order.paymentStatus === "pending"
+                            ? " · Cash due on delivery" : order.paymentStatus === "paid" ? " · Cash collected" : " · COD")}
                         </span>
 
                       </div>
@@ -228,6 +230,9 @@ function Myorders() {
                   </div>
 
 
+                  {order.trackingNumber && <div className="mx-6 my-4 p-4 bg-black/5 text-sm break-words">
+                    <strong>{order.courier}</strong> · Tracking number <span className="select-all">{order.trackingNumber}</span>
+                  </div>}
                   {/* ================================
                       PRODUCTS
                   ================================= */}

@@ -1,11 +1,13 @@
+import { optimize } from "../utils/optimizeImage";
+import AdminFilters, { useAdminFilter } from "./AdminFilters";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Plus,
   Package,
   Pencil,
-  Trash2,
-  X,
+
+
   Power,
 } from "lucide-react";
 
@@ -13,14 +15,12 @@ import API from "../services/api";
 
 function Products() {
   const [products, setProducts] = useState([]);
+  const filter = useAdminFilter(products, {
+    low: p => p.isActive && p.stock <= 5, out: p => p.stock === 0,
+    active: p => p.isActive, hidden: p => !p.isActive
+  }, p => [p._id, p.name, p.category, p.productType]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
-  const [deletingId, setDeletingId] =
-    useState(null);
-
-  const [productToDelete, setProductToDelete] =
-    useState(null);
 
   const [updatingStatusId, setUpdatingStatusId] =
     useState(null);
@@ -62,68 +62,7 @@ function Products() {
 
 
   // ========================================
-  // OPEN DELETE MODAL
-  // ========================================
-  const openDeleteModal = (product) => {
-    setProductToDelete(product);
-  };
-
-
-  // ========================================
-  // CLOSE DELETE MODAL
-  // ========================================
-  const closeDeleteModal = () => {
-    if (deletingId) return;
-
-    setProductToDelete(null);
-  };
-
-
-  // ========================================
-  // DELETE PRODUCT
-  // ========================================
-  const handleDelete = async () => {
-    if (!productToDelete) return;
-
-    try {
-      setDeletingId(
-        productToDelete._id
-      );
-
-      setError("");
-
-      await API.delete(
-        `/api/products/${productToDelete._id}`
-      );
-
-      setProducts(
-        (currentProducts) =>
-          currentProducts.filter(
-            (item) =>
-              item._id !==
-              productToDelete._id
-          )
-      );
-
-      setProductToDelete(null);
-    } catch (error) {
-      console.error(
-        "Delete Product Error:",
-        error
-      );
-
-      setError(
-        error.response?.data?.message ||
-          "Failed to delete product."
-      );
-    } finally {
-      setDeletingId(null);
-    }
-  };
-
-
-  // ========================================
-  // TOGGLE PRODUCT STATUS
+  // TOGGLE VISIBILITY
   // ========================================
   const handleToggleStatus = async (
     product
@@ -185,7 +124,7 @@ function Products() {
           </h1>
 
           <p className="text-sm text-black/45 mt-3">
-            Manage your REIGN product catalog.
+            Hide unavailable products with the power button. Existing order records stay intact.
           </p>
         </div>
 
@@ -208,6 +147,9 @@ function Products() {
       {/* ========================================
           ERROR
           ======================================== */}
+      <AdminFilters filter={filter} hint="Find a product or category" options={{
+        low:"Active · 5 or fewer", out:"Sold out", active:"Active", hidden:"Hidden"
+      }}/>
       {error && (
         <div className="border border-red-200 bg-red-50 text-red-600 px-5 py-4 text-sm mb-6">
           {error}
@@ -304,7 +246,7 @@ function Products() {
 
               <tbody>
 
-                {products.map(
+                {filter.rows.map(
                   (product) => (
 
                     <tr
@@ -324,9 +266,7 @@ function Products() {
                             {product.images?.[0] ? (
 
                               <img
-                                src={
-                                  product.images[0]
-                                }
+                                src={optimize(product.images[0], 150)} loading="lazy" decoding="async"
                                 alt={
                                   product.name
                                 }
@@ -419,8 +359,8 @@ function Products() {
                           ======================================== */}
                       <td className="px-6 py-5">
 
-                        <span className="text-sm">
-                          {product.stock}
+                        <span className={product.stock <= 5 ? "text-sm font-medium text-amber-800" : "text-sm"}>
+                          {product.stock === 0 ? "Sold out" : product.stock}
                         </span>
 
                       </td>
@@ -502,29 +442,6 @@ function Products() {
                           </button>
 
 
-                          {/* DELETE */}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              openDeleteModal(
-                                product
-                              )
-                            }
-                            disabled={
-                              deletingId ===
-                              product._id
-                            }
-                            className="w-9 h-9 border border-black/10 flex items-center justify-center hover:bg-black hover:text-white transition disabled:opacity-40 disabled:cursor-not-allowed"
-                            title="Delete product"
-                          >
-
-                            <Trash2
-                              size={14}
-                              strokeWidth={1.5}
-                            />
-
-                          </button>
-
                         </div>
 
                       </td>
@@ -543,175 +460,6 @@ function Products() {
         </div>
 
       )}
-
-
-      {/* ========================================
-          DELETE CONFIRMATION MODAL
-          ======================================== */}
-      {productToDelete && (
-
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center px-5"
-          onMouseDown={(event) => {
-
-            if (
-              event.target ===
-              event.currentTarget
-            ) {
-              closeDeleteModal();
-            }
-
-          }}
-        >
-
-          {/* BACKDROP */}
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-[3px]" />
-
-
-          {/* MODAL */}
-          <div className="relative w-full max-w-md bg-[#f8f7f4] shadow-2xl">
-
-
-            {/* TOP */}
-            <div className="flex items-center justify-between px-7 py-6 border-b border-black/10">
-
-              <div>
-
-                <p className="text-[9px] tracking-[0.3em] uppercase text-black/40 mb-2">
-                  Remove Product
-                </p>
-
-                <h2 className="text-xl font-light">
-                  Delete this product?
-                </h2>
-
-              </div>
-
-
-              <button
-                type="button"
-                onClick={closeDeleteModal}
-                disabled={!!deletingId}
-                className="w-9 h-9 border border-black/10 flex items-center justify-center hover:bg-black hover:text-white transition disabled:opacity-40"
-              >
-
-                <X
-                  size={15}
-                  strokeWidth={1.5}
-                />
-
-              </button>
-
-            </div>
-
-
-            {/* CONTENT */}
-            <div className="px-7 py-7">
-
-              <div className="flex items-center gap-4">
-
-                {/* PRODUCT IMAGE */}
-                <div className="w-16 h-20 bg-black/5 overflow-hidden flex-shrink-0">
-
-                  {productToDelete.images?.[0] ? (
-
-                    <img
-                      src={
-                        productToDelete.images[0]
-                      }
-                      alt={
-                        productToDelete.name
-                      }
-                      className="w-full h-full object-cover"
-                    />
-
-                  ) : (
-
-                    <div className="w-full h-full flex items-center justify-center">
-
-                      <Package
-                        size={20}
-                        strokeWidth={1}
-                        className="text-black/20"
-                      />
-
-                    </div>
-
-                  )}
-
-                </div>
-
-
-                {/* PRODUCT INFO */}
-                <div>
-
-                  <p className="text-sm">
-                    {productToDelete.name}
-                  </p>
-
-                  <p className="text-[10px] tracking-[0.1em] uppercase text-black/40 mt-2">
-                    {productToDelete.category}
-                  </p>
-
-                  <p className="text-sm mt-2">
-
-                    ₹
-                    {Number(
-                      productToDelete.price
-                    ).toLocaleString(
-                      "en-IN"
-                    )}
-
-                  </p>
-
-                </div>
-
-              </div>
-
-
-              <p className="text-xs text-black/45 leading-relaxed mt-7">
-                This product will be permanently removed
-                from your REIGN catalog. This action cannot
-                be undone.
-              </p>
-
-            </div>
-
-
-            {/* ACTIONS */}
-            <div className="px-7 py-5 border-t border-black/10 flex justify-end gap-3">
-
-              <button
-                type="button"
-                onClick={closeDeleteModal}
-                disabled={!!deletingId}
-                className="px-6 py-3 border border-black/10 text-[9px] tracking-[0.2em] uppercase hover:bg-black/5 transition disabled:opacity-40"
-              >
-                Cancel
-              </button>
-
-
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={!!deletingId}
-                className="px-6 py-3 bg-black text-white text-[9px] tracking-[0.2em] uppercase hover:bg-black/80 transition disabled:opacity-50"
-              >
-
-                {deletingId
-                  ? "Deleting..."
-                  : "Delete Product"}
-
-              </button>
-
-            </div>
-
-          </div>
-
-        </div>
-
-      )}
-
     </div>
   );
 }

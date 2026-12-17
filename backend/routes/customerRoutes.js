@@ -28,35 +28,17 @@ router.get(
         .sort({ createdAt: -1 })
         .lean();
 
-      const customerData = await Promise.all(
-        customers.map(async (customer) => {
-          // Find customer's cart
-          const cart = await Cart.findOne({
-            user: customer._id,
-          }).lean();
-
-          // Calculate total quantity in cart
-          const cartCount =
-            cart?.items?.reduce(
-              (total, item) =>
-                total + Number(item.quantity || 0),
-              0
-            ) || 0;
-
-          // Count customer's orders
-          const orderCount = await Order.countDocuments({
-            user: customer._id,
-          });
-
-          return {
-            id: customer._id,
-            name: customer.name,
-            mobile: customer.mobile,
-            cartCount,
-            orderCount,
-          };
-        })
-      );
+      const [carts, counts] = await Promise.all([
+        Cart.aggregate([{ $group: { _id: "$user", total: { $sum: { $sum: "$items.quantity" } } } }]),
+        Order.aggregate([{ $group: { _id: "$user", total: { $sum: 1 } } }])
+      ]);
+      const byUser = rows => new Map(rows.map(row => [String(row._id), row.total]));
+      const cartTotals = byUser(carts);
+      const orderTotals = byUser(counts);
+      const customerData = customers.map(({ _id, name, mobile }) => ({
+        id: _id, name, mobile, cartCount: cartTotals.get(String(_id)) || 0,
+        orderCount: orderTotals.get(String(_id)) || 0
+      }));
 
       res.status(200).json(customerData);
     } catch (error) {

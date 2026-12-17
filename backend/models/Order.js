@@ -128,7 +128,7 @@ const orderSchema = new mongoose.Schema(
     // PAYMENT
     paymentMethod: {
       type: String,
-      enum: ["razorpay"],
+      enum: ["razorpay", "cod"],
       default: "razorpay",
     },
 
@@ -139,6 +139,7 @@ const orderSchema = new mongoose.Schema(
         "paid",
         "failed",
         "refunded",
+        "cancelled",
       ],
       default: "pending",
     },
@@ -163,6 +164,13 @@ const orderSchema = new mongoose.Schema(
       default: "",
     },
 
+    courier: String,
+    trackingNumber: String,
+    refundCheckedAt: { type: Date, select: false },
+    adminHistory: {
+      type: [{ action: String, operator: mongoose.Schema.Types.ObjectId, at: Date, note: String }],
+      default: [], select: false,
+    },
     // ORDER STATUS
     orderStatus: {
       type: String,

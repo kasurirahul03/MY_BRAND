@@ -1,8 +1,11 @@
+import { Link } from "react-router-dom";
+import AdminFilters, { useAdminFilter } from "./AdminFilters";
 import { useEffect, useState } from "react";
-import API from "../api/API";
+import API from "../services/api";
 
 function Customers() {
   const [customers, setCustomers] = useState([]);
+  const filter = useAdminFilter(customers, {}, c => [c.name, c.mobile]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -84,9 +87,10 @@ function Customers() {
       </div>
 
       {/* CUSTOMER TABLE */}
-      <div className="border border-black/10 bg-white">
+      <AdminFilters filter={filter} hint="Customer name or mobile"/>
+      <div className="border border-black/10 bg-white overflow-x-auto">
         {/* TABLE HEADER */}
-        <div className="grid grid-cols-[1.5fr_1fr_0.7fr_0.8fr] border-b border-black/10 px-6 py-4 text-[10px] uppercase tracking-[0.18em] text-black/40">
+        <div className="min-w-[620px] grid grid-cols-[1.5fr_1fr_0.7fr_0.8fr] border-b border-black/10 px-6 py-4 text-[10px] uppercase tracking-[0.18em] text-black/40">
           <div>Customer</div>
           <div>Mobile</div>
           <div>Cart</div>
@@ -94,29 +98,29 @@ function Customers() {
         </div>
 
         {/* CUSTOMERS */}
-        {customers.length === 0 ? (
+        {filter.count === 0 ? (
           <div className="px-6 py-12 text-center">
             <p className="text-sm text-black/40">
               No customers found.
             </p>
           </div>
         ) : (
-          customers.map((customer) => (
+          filter.rows.map((customer) => (
             <div
               key={customer.id}
-              className="grid grid-cols-[1.5fr_1fr_0.7fr_0.8fr] items-center px-6 py-5 border-b border-black/5 last:border-b-0 hover:bg-black/[0.02] transition"
+              className="min-w-[620px] grid grid-cols-[1.5fr_1fr_0.7fr_0.8fr] items-center px-6 py-5 border-b border-black/5 last:border-b-0 hover:bg-black/[0.02] transition"
             >
               {/* NAME */}
               <div>
                 <p className="text-sm font-medium uppercase tracking-wide">
-                  {customer.name}
+                  <Link className="underline underline-offset-4" title="See orders" to={"/admin/orders?q="+customer.id}>{customer.name || "View orders"}</Link>
                 </p>
               </div>
 
               {/* MOBILE */}
               <div>
                 <p className="text-sm text-black/60">
-                  {customer.mobile.replace(
+                  {String(customer.mobile || "").replace(
                     /^91/,
                     ""
                   )}

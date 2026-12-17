@@ -53,9 +53,12 @@ router.get("/delivery", async (req, res) => {
 });
 
 router.post("/", async (req, res) => {
+  const cod = req.body?.paymentMethod === "cod";
+  if (!cod && req.body?.paymentMethod !== undefined && req.body.paymentMethod !== "razorpay")
+    return invalid(res, "Choose a payment method.");
   let stage = "configuration";
   try {
-    const api = gateway();
+    const api = cod ? null : gateway();
     stage = "database";
     const details = contact(req.body || {});
     if (!details) return invalid(res, "Check your contact details and Indian delivery address.");
@@ -79,6 +82,12 @@ router.post("/", async (req, res) => {
     }
     const _id = hash(directPurchase ? [user, "direct", req.body.purchaseId] : [user, cart._id, cart.updatedAt, lines]).slice(0, 24);
     let order = await Order.findById(_id);
+    if (order && (order.paymentMethod === "cod") !== cod)
+      return invalid(res, "A checkout already exists with another payment method. Check My Orders before starting again.");
+    if (order?.paymentMethod === "cod") {
+      if (order.orderStatus === "cancelled") return invalid(res, "This order was cancelled. Start a new checkout.");
+      return res.json({ orderId: order.id, cod: true, total: order.totalAmount });
+    }
     if (order?.paymentStatus === "paid") return res.json(summary(order));
     const products = await Product.find({ _id: { $in: lines.map(i => i.product) } }).lean();
     const amount = quote(lines, products);
@@ -91,15 +100,32 @@ router.post("/", async (req, res) => {
     // A single cart revision reuses the same payable Razorpay order across retries.
     const checkoutHash = hash([details, amount, items]);
     if (!order) {
-      const candidate = new Order({ _id, user, directPurchase, ...details, items, checkoutHash, checkoutSizes: lines.map(i => i.size),
+      const candidate = new Order({ _id, user, directPurchase,
+        paymentMethod: cod ? "cod" : "razorpay", paymentStatus: "pending",
+        orderStatus: cod ? "confirmed" : "pending", ...details, items, checkoutHash, checkoutSizes: lines.map(i => i.size),
         subtotal: amount / 100, totalAmount: amount / 100, shippingCost: 0 });
       await candidate.validate();
       // Fail before exposing Checkout on MongoDB deployments without transactions.
       await mongoose.connection.transaction(async session => {
-        if (!directPurchase) await Cart.findOne({ _id: cart._id, updatedAt: cart.updatedAt }).session(session).orFail();
+        const bag = directPurchase ? null : await Cart.findOne({ _id: cart._id, user, updatedAt: cart.updatedAt }).session(session).orFail();
+        if (cod) {
+          for (const [id, count] of quantities(items)) {
+            const original = products.find(p => String(p._id) === id);
+            const changed = await Product.updateOne({
+              _id: id, isActive: true, price: original.price, stock: { $gte: count },
+              ...(original.sizes?.length ? { sizes: original.sizes } : {}),
+            }, { $inc: { stock: -count } }, { session });
+            if (changed.modifiedCount !== 1) throw new Error("Product changed");
+          }
+          if (bag) {
+            bag.items = [];
+            await bag.save({ session });
+          }
+        }
         await candidate.save({ session });
       });
       order = candidate;
+      if (cod) return res.status(201).json({ orderId: order.id, cod: true, total: order.totalAmount });
     }
     if (order.paymentStatus === "paid") return res.json(summary(order));
     if (order.checkoutHash !== checkoutHash || order.orderStatus !== "pending")
@@ -115,6 +141,12 @@ router.post("/", async (req, res) => {
     }
     return res.json({ key: process.env.RAZORPAY_KEY_ID, amount, order_id: order.razorpayOrderId, orderId: order.id });
   } catch (e) {
+    if (cod) {
+      console.error("COD checkout", e.name, e.code);
+      if (e.message === "Product changed" || e.name === "DocumentNotFoundError")
+        return invalid(res, "Your items changed. Refresh and check availability.");
+      return res.status(503).json({ message: "Could not confirm this COD order. Check My Orders before retrying." });
+    }
     const status = e.response?.status;
     console.error("Checkout creation", stage, e.name, e.code, status);
     if (process.env.NODE_ENV !== "production") {

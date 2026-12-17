@@ -1,4 +1,4 @@
-import { preview, loadProduct, related } from "../services/catalog";
+import { preview, loadProduct, related, heroWidth } from "../services/catalog";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -59,6 +59,55 @@ const GooglePayLogo = () => (
   </div>
 );
 
+function warmCheckout() {
+  if (!navigator.connection?.saveData) import("./Checkout").catch(() => {});
+}
+
+const shirtSizes = ["S", "M", "L", "XL", "XXL"];
+const shirtChart = [
+  ["Chest", 45, 47, 49, 51, 53],
+  ["Front length", 26, 27, 28, 29, 30],
+  ["Back length", 29, 30, 31, 32, 33],
+  ["Shoulder", 21, 21.5, 22, 22.5, 23],
+];
+
+function ReignShirtGuide({ selectedSize }) {
+  const dialog = useRef(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
+  }, [open]);
+  const chosen = String(selectedSize || "").toUpperCase();
+  return <>
+    <button type="button" aria-haspopup="dialog" aria-expanded={open}
+      onClick={() => { dialog.current.showModal(); setOpen(true); }}
+      className="text-[10px] tracking-[0.15em] uppercase underline underline-offset-4 hover:text-black/50">
+      Size Guide
+    </button>
+    <dialog className="reign-chart" ref={dialog} aria-labelledby="reign-chart-title"
+      onClose={() => setOpen(false)}
+      onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
+      <div className="reign-chart-inner">
+        <header className="flex items-center justify-between gap-2 mb-5">
+          <h2 id="reign-chart-title">Size chart <span>(inches)</span></h2>
+          <button type="button" className="p-2 rounded-full hover:bg-black/5"
+            aria-label="Close size guide" onClick={() => dialog.current.close()}><X size={20} /></button>
+        </header>
+        <table aria-label="Shirt measurements in inches">
+          <thead><tr><th scope="col">Tones</th>{shirtSizes.map(size =>
+            <th key={size} scope="col" data-chosen={size === chosen}>{size}</th>)}</tr></thead>
+          <tbody>{shirtChart.map(([name, ...values]) =>
+            <tr key={name}><th scope="row">{name}</th>{values.map((value,i) =>
+              <td key={shirtSizes[i]} data-chosen={shirtSizes[i] === chosen}>{value}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
+    </dialog>
+  </>;
+}
+
 function ProductDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -77,6 +126,8 @@ function ProductDetails() {
     navigate("/login", { state: { from: { pathname: "/product/" + id } } });
   };
 
+  const [imageWidth] = useState(heroWidth);
+  const [heroReady, setHeroReady] = useState(false);
   const [initial] = useState(() => preview(id));
   const [product, setProduct] = useState(initial);
 
@@ -91,6 +142,16 @@ function ProductDetails() {
 
   // Product image
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const photoRail = useRef(null);
+  useEffect(() => {
+    const rail = photoRail.current;
+    const item = rail?.children[currentImageIndex];
+    if (!item) return;
+    const top = item.offsetTop;
+    const bottom = top + item.offsetHeight;
+    if (top < rail.scrollTop) rail.scrollTop = top;
+    else if (bottom > rail.scrollTop + rail.clientHeight) rail.scrollTop = bottom - rail.clientHeight;
+  }, [currentImageIndex]);
   const [isImageHovered, setIsImageHovered] = useState(false);
 
   // Swipe (touch) tracking
@@ -103,6 +164,7 @@ function ProductDetails() {
   // Page state
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
   // Notification
   const [notification, setNotification] = useState({
@@ -117,11 +179,13 @@ function ProductDetails() {
 
   useEffect(() => {
     let active = true;
+    if (attempt) setLoading(true);
     setRelatedLoading(true);
     setRelatedProducts([]);
     setError("");
     loadProduct(id).then(productData => {
         if (!active) return;
+        setCurrentImageIndex(index => Math.min(index, Math.max(0, (productData.images?.length || 1) - 1)));
         setProduct(productData);
         // Reset selections
         let saved;
@@ -149,7 +213,7 @@ function ProductDetails() {
       setRelatedLoading(false);
     });
     return () => { active = false; };
-  }, [id]);
+  }, [id, attempt]);
 
   /* =====================================================
      SHOW NOTIFICATION
@@ -259,13 +323,9 @@ function ProductDetails() {
       const purchaseId = crypto.randomUUID();
       let delivery = null;
       try {
-        const { data } = await API.get("/api/orders/live/delivery", { timeout: 4000 });
+        const { data } = await API.get("/api/orders/live/delivery", { timeout: 1200 });
         const address = data?.shippingAddress;
-        if (address && window.confirm(
-          "Deliver to " + address.address + ", " + address.city + " " + address.pinCode +
-          "?\nOK opens Razorpay for ₹" + (item.price * quantity).toLocaleString("en-IN") +
-          ". Cancel lets you edit delivery details."
-        )) {
+        if (address) {
           delivery = { email: data.email, phone: data.phone, ...address };
         }
       } catch (error) {
@@ -405,7 +465,7 @@ function ProductDetails() {
     return (
       <main className="bg-[#f8f7f4] min-h-screen flex items-center justify-center">
         <p className="text-[10px] tracking-[0.3em] uppercase text-black/40">
-          Loading Product...
+          Opening product…
         </p>
       </main>
     );
@@ -426,6 +486,8 @@ function ProductDetails() {
           <h1 className="text-2xl font-light">
             {error || "Product not found."}
           </h1>
+          <button type="button" onClick={() => setAttempt(n => n + 1)}
+            className="block mx-auto mt-5 underline">Try again</button>
         </div>
       </main>
     );
@@ -533,7 +595,26 @@ function ProductDetails() {
               PRODUCT IMAGE + THUMBNAILS
           ================================================== */}
 
-          <div className="flex flex-col items-center">
+          <div className={hasMultipleImages ? "reign-photo-grid" : "flex flex-col items-center"}>
+            <style>{`
+              .reign-photo-grid{display:grid;grid-template-columns:clamp(44px,14vw,74px) minmax(0,450px);justify-content:center;gap:clamp(8px,1vw,15px);align-items:start;min-width:0}
+              .reign-photo-grid>div:first-of-type{grid-area:1/2;min-width:0}
+              .reign-photo-rail{grid-area:1/1;align-self:stretch;height:0;min-height:100%;position:relative;display:flex;flex-direction:column;gap:8px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+              .reign-photo-rail::-webkit-scrollbar{display:none}
+              .reign-photo-rail button{flex:none;width:100%;aspect-ratio:3/4;cursor:pointer}
+              .reign-photo-rail button:focus-visible{outline:2px solid #222;outline-offset:-4px}
+              .reign-chart{margin:auto;padding:0;border:0;width:min(94vw,760px);max-width:94vw;max-height:90dvh;overflow:auto;background:white;color:#101624;border-radius:8px}
+              .reign-chart::backdrop{background:rgb(12 14 18 / .52)}
+              .reign-chart-inner{padding:clamp(10px,3vw,34px)}
+              .reign-chart h2{font-size:clamp(17px,3vw,27px);font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+              .reign-chart h2 span{font-size:.62em;font-weight:500}
+              .reign-chart table{border-collapse:collapse;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums}
+              .reign-chart td,.reign-chart th{border:1px solid #181b22;text-align:center;padding:clamp(12px,2.8vw,24px) 1px;line-height:1.35;font-size:clamp(11px,2.5vw,18px);font-weight:600}
+              .reign-chart th{text-transform:uppercase;letter-spacing:.03em}
+              .reign-chart th:first-child{width:29%;font-size:clamp(10px,2.4vw,16px);overflow-wrap:anywhere}
+              .reign-chart [data-chosen="true"]{background:#eeeae1}
+              .reign-chart thead [data-chosen="true"]{background:#151515;color:white}
+            `}</style>
             {/* MAIN IMAGE (swipe enabled) */}
 
             <div
@@ -575,7 +656,10 @@ function ProductDetails() {
                       className="h-full w-full shrink-0 grow-0 basis-full bg-[#eeeeeb]"
                     >
                       <img
-                        src={optimize(img, 900)}
+                        src={optimize(img, index === currentImageIndex ||
+                          (heroReady && Math.abs(currentImageIndex - index) === 1 &&
+                            !navigator.connection?.saveData) ? imageWidth : 150)}
+                        onLoad={index === currentImageIndex ? () => setHeroReady(true) : undefined}
                         fetchPriority={index === currentImageIndex ? "high" : "low"}
                         style={index === 0 && initial?.images?.[0] === img ? {
                           backgroundImage: "url(" + JSON.stringify(optimize(img, 500)) + ")",
@@ -683,17 +767,15 @@ function ProductDetails() {
             {/* THUMBNAILS */}
 
             {hasMultipleImages && (
-              <div className="w-full max-w-[450px] mt-3 flex gap-2 overflow-x-auto pb-1">
+              <div className="reign-photo-rail" role="group" aria-label="Product photos" ref={photoRail}>
                 {product.images.map((img, index) => (
                   <button
                     key={img + index}
                     type="button"
                     onClick={() => setCurrentImageIndex(index)}
-                    aria-label={`View image ${index + 1}`}
+                    aria-label={`View image ${index + 1}`} aria-pressed={currentImageIndex === index}
                     className={`
-                      flex-1
-                      min-w-[64px]
-                      aspect-[3/4]
+                      shrink-0 w-full aspect-[3/4]
                       overflow-hidden
                       bg-[#eeeeeb]
                       rounded-md
@@ -810,20 +892,9 @@ function ProductDetails() {
                       Select Size
                     </p>
 
-                    <button
-                      type="button"
-                      className="
-                        text-[10px]
-                        tracking-[0.15em]
-                        uppercase
-                        underline
-                        underline-offset-4
-                        hover:text-black/50
-                        transition
-                      "
-                    >
-                      Size Guide
-                    </button>
+                    {(/\bshirts?\b/i.test([product.category, product.name].join(" ")) ||
+                      (product.productType === "clothing" && !/trouser|pant|jeans|shorts|bottom/i.test(product.category || ""))) &&
+                      <ReignShirtGuide selectedSize={selectedSize} />}
                   </div>
 
                   <div className="border border-black/20 flex w-full">
@@ -984,6 +1055,9 @@ function ProductDetails() {
 
               <button
                 type="button"
+                onPointerEnter={warmCheckout}
+                onFocus={warmCheckout}
+                onPointerDown={warmCheckout}
                 onClick={handleBuyNow}
                 disabled={loading || buying || !product.stock || product.stock <= 0}
                 className="

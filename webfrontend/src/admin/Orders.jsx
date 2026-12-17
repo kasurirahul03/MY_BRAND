@@ -1,631 +1,190 @@
-import { useEffect, useState } from "react";
-import { Eye, RefreshCw, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Download, Eye, RefreshCw, X } from "lucide-react";
 import API from "../services/api";
-
-function Orders() {
-  const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  const [selectedOrder, setSelectedOrder] = useState(null);
-
-  const fetchOrders = async () => {
-    try {
-      setLoading(true);
-      setError("");
-
-      const response = await API.get("/api/orders/admin/all");
-
-      setOrders(response.data);
-    } catch (error) {
-      console.error("Fetch Admin Orders Error:", error);
-
-      setError(
-        error.response?.data?.message ||
-          "Failed to fetch orders."
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchOrders();
-  }, []);
-
-  const updateOrderStatus = async (orderId, orderStatus) => {
-    try {
-      await API.patch(`/api/orders/${orderId}/status`, {
-        orderStatus,
-      });
-
-      setOrders((currentOrders) =>
-        currentOrders.map((order) =>
-          order._id === orderId
-            ? {
-                ...order,
-                orderStatus,
-              }
-            : order
-        )
-      );
-
-      setSelectedOrder((currentOrder) =>
-        currentOrder?._id === orderId
-          ? {
-              ...currentOrder,
-              orderStatus,
-            }
-          : currentOrder
-      );
-    } catch (error) {
-      console.error("Update Order Status Error:", error);
-
-      alert(
-        error.response?.data?.message ||
-          "Failed to update order status."
-      );
-    }
-  };
-
-  const getStatusClass = (status) => {
-    switch (status) {
-      case "pending":
-        return "bg-black/5 text-black/60";
-
-      case "confirmed":
-        return "bg-blue-50 text-blue-700";
-
-      case "shipped":
-        return "bg-purple-50 text-purple-700";
-
-      case "delivered":
-        return "bg-green-50 text-green-700";
-
-      case "cancelled":
-        return "bg-red-50 text-red-700";
-
-      default:
-        return "bg-black/5 text-black/60";
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-[70vh] flex items-center justify-center">
-        <p className="text-[10px] tracking-[0.25em] uppercase text-black/40">
-          Loading Orders...
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <div>
-      {/* HEADER */}
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <p className="text-[10px] tracking-[0.25em] uppercase text-black/40 mb-2">
-            Administration
-          </p>
-
-          <h1 className="text-3xl font-light tracking-tight">
-            Orders
-          </h1>
-        </div>
-
-        <button
-          type="button"
-          onClick={fetchOrders}
-          className="border border-black/10 w-11 h-11 flex items-center justify-center hover:bg-black hover:text-white transition"
-        >
-          <RefreshCw size={16} strokeWidth={1.5} />
-        </button>
-      </div>
-
-      {/* ERROR */}
-      {error && (
-        <div className="border border-red-200 bg-red-50 px-5 py-4 mb-6">
-          <p className="text-xs text-red-600">
-            {error}
-          </p>
-        </div>
-      )}
-
-      {/* EMPTY */}
-      {!error && orders.length === 0 && (
-        <div className="border border-black/10 bg-white px-6 py-16 text-center">
-          <p className="text-[10px] tracking-[0.25em] uppercase text-black/40">
-            No Orders
-          </p>
-
-          <h2 className="text-xl font-light mt-3">
-            There are no orders yet.
-          </h2>
-        </div>
-      )}
-
-      {/* ORDERS TABLE */}
-      {orders.length > 0 && (
-        <div className="bg-white border border-black/10 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1000px]">
-              <thead>
-                <tr className="border-b border-black/10">
-                  <th className="text-left px-5 py-4 text-[9px] tracking-[0.2em] uppercase font-normal text-black/40">
-                    Order
-                  </th>
-
-                  <th className="text-left px-5 py-4 text-[9px] tracking-[0.2em] uppercase font-normal text-black/40">
-                    Customer
-                  </th>
-
-                  <th className="text-left px-5 py-4 text-[9px] tracking-[0.2em] uppercase font-normal text-black/40">
-                    Items
-                  </th>
-
-                  <th className="text-left px-5 py-4 text-[9px] tracking-[0.2em] uppercase font-normal text-black/40">
-                    Amount
-                  </th>
-
-                  <th className="text-left px-5 py-4 text-[9px] tracking-[0.2em] uppercase font-normal text-black/40">
-                    Payment
-                  </th>
-
-                  <th className="text-left px-5 py-4 text-[9px] tracking-[0.2em] uppercase font-normal text-black/40">
-                    Status
-                  </th>
-
-                  <th className="text-left px-5 py-4 text-[9px] tracking-[0.2em] uppercase font-normal text-black/40">
-                    Action
-                  </th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {orders.map((order) => (
-                  <tr
-                    key={order._id}
-                    className="border-b border-black/5 last:border-b-0"
-                  >
-                    {/* ORDER */}
-                    <td className="px-5 py-5">
-                      <p className="text-xs font-medium">
-                        #{order._id.slice(-8).toUpperCase()}
-                      </p>
-
-                      <p className="text-[9px] text-black/35 mt-1">
-                        {new Date(
-                          order.createdAt
-                        ).toLocaleDateString("en-IN")}
-                      </p>
-                    </td>
-
-                    {/* CUSTOMER */}
-                    <td className="px-5 py-5">
-                      <p className="text-sm">
-                        {order.user?.name || "Customer"}
-                      </p>
-
-                      <p className="text-[10px] text-black/40 mt-1">
-                        {order.email}
-                      </p>
-                    </td>
-
-                    {/* ITEMS */}
-                    <td className="px-5 py-5">
-                      <p className="text-sm">
-                        {order.items?.length || 0}
-                      </p>
-
-                      <p className="text-[9px] text-black/35 uppercase tracking-wider">
-                        Product(s)
-                      </p>
-                    </td>
-
-                    {/* AMOUNT */}
-                    <td className="px-5 py-5">
-                      <p className="text-sm">
-                        ₹
-                        {Number(
-                          order.totalAmount
-                        ).toLocaleString("en-IN")}
-                      </p>
-                    </td>
-
-                    {/* PAYMENT */}
-                    <td className="px-5 py-5">
-                      <span
-                        className={`inline-block px-3 py-1.5 text-[9px] tracking-[0.12em] uppercase ${
-                          order.paymentStatus === "paid"
-                            ? "bg-green-50 text-green-700"
-                            : order.paymentStatus === "failed"
-                            ? "bg-red-50 text-red-700"
-                            : "bg-black/5 text-black/50"
-                        }`}
-                      >
-                        {order.paymentStatus}
-                      </span>
-                    </td>
-
-                    {/* STATUS */}
-                    <td className="px-5 py-5">
-                      <select
-                        value={order.orderStatus}
-                        onChange={(event) =>
-                          updateOrderStatus(
-                            order._id,
-                            event.target.value
-                          )
-                        }
-                        className={`border-0 px-3 py-2 text-[9px] tracking-[0.12em] uppercase outline-none cursor-pointer ${getStatusClass(
-                          order.orderStatus
-                        )}`}
-                      >
-                        <option value="pending">
-                          Pending
-                        </option>
-
-                        <option value="confirmed">
-                          Confirmed
-                        </option>
-
-                        <option value="shipped">
-                          Shipped
-                        </option>
-
-                        <option value="delivered">
-                          Delivered
-                        </option>
-
-                        <option value="cancelled">
-                          Cancelled
-                        </option>
-                      </select>
-                    </td>
-
-                    {/* ACTION */}
-                    <td className="px-5 py-5">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSelectedOrder(order)
-                        }
-                        className="w-9 h-9 border border-black/10 flex items-center justify-center hover:bg-black hover:text-white transition"
-                      >
-                        <Eye
-                          size={15}
-                          strokeWidth={1.5}
-                        />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* ============================== */}
-      {/* ORDER DETAILS MODAL             */}
-      {/* ============================== */}
-
-      {selectedOrder && (
-        <div
-          className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-5"
-          onClick={() => setSelectedOrder(null)}
-        >
-          <div
-            className="bg-[#f8f7f4] w-full max-w-4xl max-h-[90vh] overflow-y-auto"
-            onClick={(event) => event.stopPropagation()}
-          >
-            {/* MODAL HEADER */}
-            <div className="px-7 md:px-10 py-6 border-b border-black/10 flex items-center justify-between">
-              <div>
-                <p className="text-[9px] tracking-[0.25em] uppercase text-black/40 mb-2">
-                  Order Details
-                </p>
-
-                <h2 className="text-2xl font-light">
-                  #
-                  {selectedOrder._id
-                    .slice(-8)
-                    .toUpperCase()}
-                </h2>
-              </div>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setSelectedOrder(null)
-                }
-                className="w-10 h-10 border border-black/10 flex items-center justify-center hover:bg-black hover:text-white transition"
-              >
-                <X size={17} strokeWidth={1.5} />
-              </button>
-            </div>
-
-            <div className="p-7 md:p-10 space-y-10">
-              {/* CUSTOMER + STATUS */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div>
-                  <p className="text-[9px] tracking-[0.2em] uppercase text-black/40 mb-4">
-                    Customer
-                  </p>
-
-                  <h3 className="text-lg font-light">
-                    {selectedOrder.user?.name ||
-                      "Customer"}
-                  </h3>
-
-                  <p className="text-sm text-black/50 mt-2">
-                    {selectedOrder.email}
-                  </p>
-
-                  <p className="text-sm text-black/50 mt-1">
-                    {selectedOrder.phone}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-[9px] tracking-[0.2em] uppercase text-black/40 mb-4">
-                    Order Status
-                  </p>
-
-                  <select
-                    value={selectedOrder.orderStatus}
-                    onChange={(event) =>
-                      updateOrderStatus(
-                        selectedOrder._id,
-                        event.target.value
-                      )
-                    }
-                    className={`px-4 py-3 text-[9px] tracking-[0.15em] uppercase outline-none ${getStatusClass(
-                      selectedOrder.orderStatus
-                    )}`}
-                  >
-                    <option value="pending">
-                      Pending
-                    </option>
-
-                    <option value="confirmed">
-                      Confirmed
-                    </option>
-
-                    <option value="shipped">
-                      Shipped
-                    </option>
-
-                    <option value="delivered">
-                      Delivered
-                    </option>
-
-                    <option value="cancelled">
-                      Cancelled
-                    </option>
-                  </select>
-                </div>
-              </div>
-
-              {/* SHIPPING ADDRESS */}
-              <div className="border-t border-black/10 pt-8">
-                <p className="text-[9px] tracking-[0.2em] uppercase text-black/40 mb-5">
-                  Shipping Address
-                </p>
-
-                <div className="text-sm leading-7 text-black/60">
-                  <p>
-                    {selectedOrder.shippingAddress
-                      ?.firstName}{" "}
-                    {selectedOrder.shippingAddress
-                      ?.lastName}
-                  </p>
-
-                  <p>
-                    {selectedOrder.shippingAddress
-                      ?.address}
-                  </p>
-
-                  {selectedOrder.shippingAddress
-                    ?.apartment && (
-                    <p>
-                      {
-                        selectedOrder.shippingAddress
-                          .apartment
-                      }
-                    </p>
-                  )}
-
-                  <p>
-                    {selectedOrder.shippingAddress
-                      ?.city}
-                    ,{" "}
-                    {selectedOrder.shippingAddress
-                      ?.state}{" "}
-                    -{" "}
-                    {selectedOrder.shippingAddress
-                      ?.pinCode}
-                  </p>
-                </div>
-              </div>
-
-              {/* PRODUCTS */}
-              <div className="border-t border-black/10 pt-8">
-                <p className="text-[9px] tracking-[0.2em] uppercase text-black/40 mb-5">
-                  Products
-                </p>
-
-                <div className="space-y-5">
-                  {selectedOrder.items?.map(
-                    (item, index) => (
-                      <div
-                        key={`${item.product?._id || item.product}-${index}`}
-                        className="flex gap-5 border-b border-black/10 pb-5 last:border-b-0"
-                      >
-                        <div className="w-20 h-24 bg-black/5 overflow-hidden shrink-0">
-                          {item.image ? (
-                            <img
-                              src={item.image}
-                              alt={item.name}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center">
-                              <span className="text-[8px] uppercase tracking-wider text-black/30">
-                                No Image
-                              </span>
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="flex-1">
-                          <h4 className="text-sm">
-                            {item.name}
-                          </h4>
-
-                          <p className="text-[10px] text-black/40 mt-2">
-                            Size: {item.size}
-                          </p>
-
-                          <p className="text-[10px] text-black/40 mt-1">
-                            Quantity: {item.quantity}
-                          </p>
-
-                          <p className="text-sm mt-3">
-                            ₹
-                            {Number(
-                              item.price
-                            ).toLocaleString(
-                              "en-IN"
-                            )}
-                          </p>
-                        </div>
-                      </div>
-                    )
-                  )}
-                </div>
-              </div>
-
-              {/* PRICE SUMMARY */}
-              <div className="border-t border-black/10 pt-8">
-                <p className="text-[9px] tracking-[0.2em] uppercase text-black/40 mb-5">
-                  Payment Summary
-                </p>
-
-                <div className="max-w-sm ml-auto space-y-3">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-black/50">
-                      Subtotal
-                    </span>
-
-                    <span>
-                      ₹
-                      {Number(
-                        selectedOrder.subtotal
-                      ).toLocaleString("en-IN")}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between text-sm">
-                    <span className="text-black/50">
-                      Shipping
-                    </span>
-
-                    <span>
-                      ₹
-                      {Number(
-                        selectedOrder.shippingCost
-                      ).toLocaleString("en-IN")}
-                    </span>
-                  </div>
-
-                  <div className="border-t border-black/10 pt-4 flex justify-between">
-                    <span className="text-sm">
-                      Total
-                    </span>
-
-                    <span className="text-lg">
-                      ₹
-                      {Number(
-                        selectedOrder.totalAmount
-                      ).toLocaleString("en-IN")}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* PAYMENT DETAILS */}
-              <div className="border-t border-black/10 pt-8">
-                <p className="text-[9px] tracking-[0.2em] uppercase text-black/40 mb-5">
-                  Payment
-                </p>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  <div>
-                    <p className="text-[9px] uppercase tracking-wider text-black/35">
-                      Method
-                    </p>
-
-                    <p className="text-sm mt-2 capitalize">
-                      {selectedOrder.paymentMethod}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-[9px] uppercase tracking-wider text-black/35">
-                      Payment Status
-                    </p>
-
-                    <p className="text-sm mt-2 capitalize">
-                      {selectedOrder.paymentStatus}
-                    </p>
-                  </div>
-
-                  {selectedOrder.razorpayOrderId && (
-                    <div>
-                      <p className="text-[9px] uppercase tracking-wider text-black/35">
-                        Razorpay Order ID
-                      </p>
-
-                      <p className="text-xs mt-2 break-all">
-                        {selectedOrder.razorpayOrderId}
-                      </p>
-                    </div>
-                  )}
-
-                  {selectedOrder.razorpayPaymentId && (
-                    <div>
-                      <p className="text-[9px] uppercase tracking-wider text-black/35">
-                        Razorpay Payment ID
-                      </p>
-
-                      <p className="text-xs mt-2 break-all">
-                        {selectedOrder.razorpayPaymentId}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* DATE */}
-              <div className="border-t border-black/10 pt-8">
-                <p className="text-[9px] tracking-[0.2em] uppercase text-black/40 mb-2">
-                  Order Date
-                </p>
-
-                <p className="text-sm text-black/60">
-                  {new Date(
-                    selectedOrder.createdAt
-                  ).toLocaleString("en-IN")}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
+import AdminFilters, { useAdminFilter } from "./AdminFilters";
+import { canShip, downloadSheet } from "./shippingSheet";
+import { optimize } from "../utils/optimizeImage";
+
+const price = n => "₹" + Number(n).toLocaleString("en-IN");
+const date = value => new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
+const day = value => new Date(new Date(value).getTime() + 19800000).toISOString().slice(0,10);
+const btn = "inline-flex gap-2 items-center justify-center border border-black/20 px-3 py-2 text-sm hover:border-black disabled:opacity-40";
+const input = "border border-black/20 p-3 bg-white text-sm w-full min-w-0";
+const label = "text-[10px] uppercase tracking-[.16em] text-black/60";
+const refund = o => o.orderStatus === "cancelled" && o.paymentMethod === "razorpay" && o.paymentStatus === "paid" && !o.refundCheckedAt;
+const filters = {
+  ready: canShip, review: o => o.paymentReview, refunds: refund,
+  due: o => o.paymentMethod === "cod" && o.paymentStatus === "pending" && o.orderStatus !== "cancelled",
+  paid: o => o.paymentStatus === "paid", online: o => o.paymentMethod === "razorpay",
+  cod: o => o.paymentMethod === "cod", pending: o => o.orderStatus === "pending",
+  failed: o => o.paymentStatus === "failed", shipped: o => o.orderStatus === "shipped",
+  delivered: o => o.orderStatus === "delivered", cancelled: o => o.orderStatus === "cancelled"
+};
+const options = {ready:"Ready to ship",review:"Payment review",refunds:"Refunds to check",due:"COD due",
+  paid:"Paid",online:"Online",cod:"All COD",pending:"Pending",failed:"Failed payment",shipped:"Shipped",delivered:"Delivered",cancelled:"Cancelled"};
+const units = o => o.items.reduce((n,i)=>n+i.quantity,0);
+const customer = o => [o.shippingAddress?.firstName, o.shippingAddress?.lastName].filter(Boolean).join(" ") || o.user?.name || "Customer";
+function report(rows) {
+  const cells = [["Order","Date IST","Units","Amount INR","Method","Payment","Status","Review","Refund check"],
+    ...rows.map(o=>[o._id,day(o.createdAt),units(o),o.totalAmount,o.paymentMethod,o.paymentStatus,o.orderStatus,
+      o.paymentReview?"Yes":"No",refund(o)?"Required":o.refundCheckedAt?"Recorded":""])];
+  const csv = cells.map(row=>row.map(v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(",")).join("\r\n");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  link.download = "REIGN-orders-"+day(Date.now())+".csv";
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 }
 
-export default Orders;
+function Status({o}) {
+  const issue = o.paymentReview ? "Review payment" : refund(o) ? "Check refund" : "";
+  return <div className="text-xs leading-6">
+    <span className={"px-2 py-1 capitalize "+(issue ? "bg-amber-100 text-amber-900" : o.orderStatus==="cancelled" ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-900")}>{issue || o.orderStatus}</span>
+    <p>{o.paymentMethod==="cod"?"COD":"Online"} · {o.paymentStatus}</p>
+  </div>;
+}
+
+function Detail({o,close,apply,download}) {
+  const dialog = useRef(null);
+  const [courier,setCourier] = useState(o.courier || "");
+  const [tracking,setTracking] = useState(o.trackingNumber || "");
+  const [note,setNote] = useState("");
+  const [error,setError] = useState("");
+  const [saving,setSaving] = useState(false);
+  useEffect(()=>{ const el=dialog.current; el.showModal(); return ()=>el.close(); },[]);
+  const a = o.shippingAddress || {};
+  const cod = o.paymentMethod==="cod";
+  const shipped = o.orderStatus==="shipped" && !o.paymentReview && (cod ? o.paymentStatus==="pending" : o.paymentStatus==="paid");
+  const history = o.adminHistory || [];
+  async function change(action) {
+    if (saving) return;
+    setError("");
+    if (["ship","tracking"].includes(action) && (!courier.trim() || !tracking.trim())) return setError("Enter courier and tracking number.");
+    if (["cancel","cancelHold","refundCheck","note"].includes(action) && !note.trim()) return setError("Enter a note, cancellation reason or refund reference below.");
+    const prompts = {
+      ship:"Mark shipped and show the tracking number to the customer?",
+      tracking:"Replace the customer’s tracking details?",
+      deliver:cod ? "Confirm receipt of "+price(o.totalAmount)+" in cash and mark delivered?" : "Confirm delivery?",
+      cancel:(shipped ? "Confirm every item was returned in sellable condition. " : "")+"Cancel and restore all stock?"+(cod?"":" Refunds must be processed separately in Razorpay."),
+      reserve:"Reserve inventory for this paid order and release it for shipping?",
+      cancelHold:"Cancel this held payment without restoring stock? You must issue the refund in Razorpay.",
+      refundCheck:"Record that you verified the completed refund in Razorpay? This does not issue money."
+    };
+    if (prompts[action] && !window.confirm(prompts[action])) return;
+    try {
+      setSaving(true);
+      const {data}=await API.patch("/api/orders/"+o._id+"/status",{
+        action, expectedStatus:o.orderStatus, revision:history.length, courier,tracking,note,
+        cashCollected:action==="deliver" && cod, returned:action==="cancel" && shipped
+      });
+      apply(o._id,data.order);
+      if (["note","cancel","refundCheck"].includes(action)) setNote("");
+    } catch(e) { setError(e.response?.data?.message || "Update not confirmed. Refresh before retrying."); }
+    finally { setSaving(false); }
+  }
+  return <dialog ref={dialog} aria-label="Order details" onCancel={e=>{e.preventDefault();if(!saving)close();}}
+    className="m-auto w-full max-w-2xl max-h-[92vh] overflow-y-auto bg-[#faf9f6] text-black backdrop:bg-black/50">
+    <header className="sticky top-0 flex items-center justify-between bg-white p-5 border-b border-black/10">
+      <div><p className={label}>Order · {date(o.createdAt)} IST</p><h2 className="font-mono text-sm select-all">#{o._id}</h2></div>
+      <button className={btn} disabled={saving} onClick={close} aria-label="Close"><X size={18}/></button>
+    </header>
+    <div className="p-5 sm:p-8 space-y-6 text-sm break-words">
+      <div className="flex items-center justify-between"><Status o={o}/><div className="text-right"><strong className="text-xl">{price(o.totalAmount)}</strong><p>Shipping {price(o.shippingCost||0)}</p></div></div>
+      <section><h3 className={label}>Delivery</h3><p className="font-medium mt-2">{customer(o)}</p>
+        <p>{[a.address,a.apartment,a.city,a.state,a.pinCode].filter(Boolean).join(", ")}</p>
+        <p>{o.phone} · {o.email}</p>
+        {canShip(o) && <button className={btn+" mt-3"} disabled={saving} onClick={()=>download(o)}><Download size={16}/> Shipping sheet</button>}
+      </section>
+      <section>{o.items.map((i,k)=><div key={k} className="flex items-center gap-3 border-t border-black/10 py-3">
+        {i.image && <img className="w-12 h-16 object-cover" src={optimize(i.image,150)} alt=""/>}
+        <div className="flex-1">{i.name}<p className="text-xs text-black/60">Size {i.size} · Qty {i.quantity} × {price(i.price)}</p></div>{price(i.price*i.quantity)}</div>)}</section>
+      {o.razorpayOrderId && <p>Razorpay order {o.razorpayOrderId}<br/>{o.razorpayPaymentId && "Payment "+o.razorpayPaymentId}</p>}
+      {o.trackingNumber && <p>{o.courier} · {o.trackingNumber}</p>}
+      <fieldset disabled={saving} className="space-y-4">
+        {(canShip(o)||shipped) && <>
+          <div className="flex gap-2">
+            <input className={input} aria-label="Courier" placeholder="Courier" value={courier} maxLength={70} onChange={e=>setCourier(e.target.value)}/>
+            <input className={input} aria-label="Tracking number" placeholder="Tracking number" value={tracking} maxLength={90} onChange={e=>setTracking(e.target.value)}/>
+          </div>
+          <button className={btn} onClick={()=>change(shipped?"tracking":"ship")}>{shipped?"Update tracking":"Mark shipped"}</button>
+          {shipped && <button className={btn+" ml-2 bg-black text-white"} onClick={()=>change("deliver")}>{cod?"Confirm cash & delivery":"Mark delivered"}</button>}
+        </>}
+        {o.paymentReview && <div className="p-4 bg-amber-50">Check payment and inventory before dispatch.
+          {o.orderStatus==="pending" && o.paymentStatus==="paid" && !cod && <button className={btn+" mt-2"} onClick={()=>change("reserve")}>Reserve stock and confirm</button>}</div>}
+        {refund(o) && <p className="bg-amber-50 p-4">Process the refund in Razorpay. Enter the completed refund reference below. Recording it here does not transfer funds.</p>}
+        {o.refundCheckedAt && <p>Refund check recorded {date(o.refundCheckedAt)}</p>}
+        <textarea className={input} aria-label="Private note" maxLength={400} placeholder="Internal note, cancellation reason or refund reference" value={note} onChange={e=>setNote(e.target.value)}/>
+        <div className="flex flex-wrap gap-2">
+          <button className={btn} onClick={()=>change("note")}>Save private note</button>
+          {o.paymentReview && o.orderStatus==="pending" && o.paymentStatus==="paid" && !cod && <button className={btn} onClick={()=>change("cancelHold")}>Cancel held order</button>}
+          {refund(o) && <button className={btn} onClick={()=>change("refundCheck")}>Record refund check</button>}
+          {(canShip(o)||shipped) && <button className={btn+" text-red-800"} onClick={()=>change("cancel")}>{shipped?"Return and cancel":"Cancel order"}</button>}
+        </div>
+        {saving && <p role="status">Saving…</p>}{error && <p role="alert" className="text-red-800">{error}</p>}
+      </fieldset>
+      <section><h3 className={label}>Admin history</h3>
+        {history.slice().reverse().map((h,i)=><div key={i} className="border-b border-black/10 py-3"><small>{date(h.at)} · {h.action} · Admin {String(h.operator).slice(-6)}</small><p>{h.note}</p></div>)}
+        {!history.length && <p className="mt-2">No actions recorded yet.</p>}</section>
+    </div>
+  </dialog>;
+}
+
+export default function Orders() {
+  const [orders,setOrders]=useState([]);
+  const [active,setActive]=useState("");
+  const [from,setFrom]=useState("");
+  const [to,setTo]=useState("");
+  const [error,setError]=useState("");
+  const [version,reload]=useState(0);
+  const [loading,setLoading]=useState(true);
+  const [down,setDown]=useState("");
+  const f=useAdminFilter(orders.filter(o=>(!from||day(o.createdAt)>=from)&&(!to||day(o.createdAt)<=to)),filters,
+    o=>[o._id,customer(o),o.email,o.phone,o.user?._id,o.trackingNumber,o.razorpayPaymentId,o.razorpayOrderId,...o.items.map(i=>i.name)]);
+  const selected=orders.find(o=>o._id===active);
+  useEffect(()=>{
+    const controller=new AbortController();
+    API.get("/api/orders/admin/all",{signal:controller.signal,timeout:20000})
+      .then(({data})=>{if(!controller.signal.aborted)setOrders(data);})
+      .catch(()=>{if(!controller.signal.aborted)setError("Could not refresh orders. Retry before taking action.");})
+      .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
+    return ()=>controller.abort();
+  },[version]);
+  async function download(o) {
+    if (down) return;
+    try {
+      setDown(o._id);
+      const {data}=await API.get("/api/orders/admin/"+o._id+"/shipping",{timeout:12000});
+      if(data._id!==o._id) throw new Error();
+      downloadSheet(data);
+    } catch(e) { window.alert(e.response?.data?.message || "Refresh and check shipping details."); }
+    finally {setDown("");}
+  }
+  return <div className="space-y-5">
+    <header className="flex flex-wrap items-center gap-3"><h2 className="text-3xl font-light mr-auto">Orders</h2>
+      <button className={btn} disabled={loading||!!error||!f.count} onClick={()=>report(f.all)}><Download size={15}/> Export CSV</button>
+      <button className={btn} aria-label="Refresh orders" disabled={loading} onClick={()=>{setError("");setLoading(true);reload(v=>v+1);}}><RefreshCw size={16}/></button></header>
+    <div className="flex flex-wrap gap-3 items-center text-sm">
+      <label>From <input type="date" className="p-2 bg-white" value={from} onChange={e=>setFrom(e.target.value)}/></label>
+      <label>To <input type="date" className="p-2 bg-white" value={to} onChange={e=>setTo(e.target.value)}/></label>
+      {(from||to)&&<button className="underline" onClick={()=>{setFrom("");setTo("");}}>Clear dates</button>}
+    </div>
+    <AdminFilters filter={f} options={options} hint="Order, customer, item or tracking"/>
+    {loading ? <p>Loading orders…</p> : error ? <p role="alert">{error}</p> : <>
+      <p className="text-sm">{price(f.all.filter(o=>o.paymentStatus==="paid").reduce((sum,o)=>sum+o.totalAmount,0))} gross paid · {price(f.all.filter(filters.due).reduce((sum,o)=>sum+o.totalAmount,0))} COD due</p>
+      <div className="bg-white border border-black/10 divide-y divide-black/10">
+        {f.rows.map(o=><article key={o._id} className="grid grid-cols-2 xl:grid-cols-4 items-center gap-4 p-4">
+          <div><button className="font-mono text-sm underline" onClick={()=>setActive(o._id)}>#{o._id.slice(-8).toUpperCase()}</button><p className="text-xs text-black/60">{date(o.createdAt)}</p></div>
+          <div className="text-sm break-words">{customer(o)}<p>{price(o.totalAmount)} · {units(o)} pcs</p></div>
+          <Status o={o}/>
+          <div className="flex justify-end gap-2">
+            <button className={btn} title="View order" aria-label={"View order "+o._id} onClick={()=>setActive(o._id)}><Eye size={17}/></button>
+            {canShip(o)&&<button className={btn} disabled={!!down} title="Download shipping address" aria-label={"Download shipping address "+o._id} onClick={()=>download(o)}><Download size={17}/></button>}
+          </div>
+        </article>)}
+        {!f.count&&<p className="p-6">No matching orders.</p>}
+      </div>
+    </>}
+    {selected&&<Detail key={active} o={selected} close={()=>setActive("")} download={download}
+      apply={(id,changes)=>setOrders(rows=>rows.map(o=>o._id===id?{...o,...changes}:o))}/>}
+  </div>;
+}
