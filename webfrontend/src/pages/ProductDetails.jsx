@@ -1,3 +1,4 @@
+import { preview, loadProduct, related } from "../services/catalog";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -16,6 +17,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
+import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import API from "../services/api";
 import ProductCard from "../components/ProductCard";
@@ -62,8 +64,21 @@ function ProductDetails() {
   const navigate = useNavigate();
 
   const { addToCart } = useCart();
+  const { logout } = useAuth();
+  const [buying, setBuying] = useState(false);
+  const submitting = useRef(false);
 
-  const [product, setProduct] = useState(null);
+  const signInForProduct = () => {
+    try {
+      sessionStorage.setItem("reign:selection:" + id, JSON.stringify({
+        selectedSize, quantity, saved: Date.now(),
+      }));
+    } catch { /* Storage can be disabled. Login still works. */ }
+    navigate("/login", { state: { from: { pathname: "/product/" + id } } });
+  };
+
+  const [initial] = useState(() => preview(id));
+  const [product, setProduct] = useState(initial);
 
   // Related products
   const [relatedProducts, setRelatedProducts] = useState([]);
@@ -101,51 +116,39 @@ function ProductDetails() {
   ====================================================== */
 
   useEffect(() => {
-    const fetchProduct = async () => {
-      try {
-        setLoading(true);
-        setError("");
-        setRelatedLoading(true);
-
-        // FETCH CURRENT PRODUCT
-        const response = await API.get(`/api/products/${id}`);
-        const productData = response.data;
-
+    let active = true;
+    setRelatedLoading(true);
+    setRelatedProducts([]);
+    setError("");
+    loadProduct(id).then(productData => {
+        if (!active) return;
         setProduct(productData);
-
         // Reset selections
-        setQuantity(1);
-        setSelectedSize("");
-        setShowFullDescription(false);
-        setCurrentImageIndex(0);
-
-        // FETCH RELATED PRODUCTS
+        let saved;
         try {
-          const relatedResponse = await API.get(
-            `/api/products/related/${id}`
-          );
-
-          setRelatedProducts(relatedResponse.data || []);
-        } catch (relatedError) {
-          console.error("Fetch Related Products Error:", relatedError);
-          setRelatedProducts([]);
-        }
-      } catch (error) {
-        console.error("Fetch Product Error:", error);
-
-        setError(
-          error.response?.data?.message || "Unable to load product."
-        );
-
-        setProduct(null);
-        setRelatedProducts([]);
-      } finally {
+          saved = JSON.parse(sessionStorage.getItem("reign:selection:" + id));
+        } catch { /* Use default selections. */ }
+        const recent = saved && Date.now() - saved.saved < 15 * 60 * 1000;
+        setQuantity(recent && Number.isInteger(saved.quantity) && saved.quantity > 0
+          ? Math.min(saved.quantity, productData.stock || 1) : 1);
+        setSelectedSize(recent && productData.sizes?.includes(saved.selectedSize)
+          ? saved.selectedSize : "");
+        setShowFullDescription(false);
         setLoading(false);
-        setRelatedLoading(false);
-      }
-    };
-
-    fetchProduct();
+        // Recommendations must never gate the product or its controls.
+        related(id).then(rows => {
+          if (active && Array.isArray(rows)) setRelatedProducts(rows);
+        }).catch(() => {}).finally(() => {
+          if (active) setRelatedLoading(false);
+        });
+    }).catch(error => {
+      if (!active) return;
+      setError(error.response?.data?.message || "Unable to load product.");
+      setProduct(null);
+      setLoading(false);
+      setRelatedLoading(false);
+    });
+    return () => { active = false; };
   }, [id]);
 
   /* =====================================================
@@ -209,6 +212,7 @@ function ProductDetails() {
   ====================================================== */
 
   const validateProduct = () => {
+    if (loading) return false;
     if (!product?.stock || product.stock <= 0) {
       showNotification("error", "This product is currently out of stock.");
       return false;
@@ -227,36 +231,55 @@ function ProductDetails() {
   ====================================================== */
 
   const handleAddToCart = async () => {
-    if (!validateProduct()) {
-      return;
-    }
-
-    const result = await addToCart(getCartItem());
-
-    if (result?.success) {
+    if (submitting.current || !validateProduct()) return;
+    submitting.current = true;
+    setBuying(true);
+    try {
+      const result = await addToCart(getCartItem());
+      if (result?.loginRequired) return signInForProduct();
+      if (!result?.success) return;
+      try { sessionStorage.removeItem("reign:selection:" + id); } catch { /* optional */ }
       showNotification("success", "Added to bag successfully.");
+    } catch {
+      showNotification("error", "Unable to continue. Please try again.");
+    } finally {
+      submitting.current = false;
+      setBuying(false);
     }
   };
 
-  /* =====================================================
-     BUY NOW
-  ====================================================== */
-
   const handleBuyNow = async () => {
-    if (!validateProduct()) {
-      return;
-    }
-
+    if (submitting.current || !validateProduct()) return;
+    if (!localStorage.getItem("token")) return signInForProduct();
+    submitting.current = true;
+    setBuying(true);
     try {
-      const result = await addToCart(getCartItem());
-
-      if (result?.success) {
-        navigate("/checkout");
+      const item = { id, size: selectedSize, quantity, price: Number(product.price),
+        name: product.name, image: product.images?.[0] || "" };
+      const purchaseId = crypto.randomUUID();
+      let delivery = null;
+      try {
+        const { data } = await API.get("/api/orders/live/delivery", { timeout: 4000 });
+        const address = data?.shippingAddress;
+        if (address && window.confirm(
+          "Deliver to " + address.address + ", " + address.city + " " + address.pinCode +
+          "?\nOK opens Razorpay for ₹" + (item.price * quantity).toLocaleString("en-IN") +
+          ". Cancel lets you edit delivery details."
+        )) {
+          delivery = { email: data.email, phone: data.phone, ...address };
+        }
+      } catch (error) {
+        if (error.response?.status === 401) {
+          logout();
+          return signInForProduct();
+        }
       }
-    } catch (error) {
-      console.error("Buy Now Error:", error);
-
-      showNotification("error", "Unable to continue. Please try again.");
+      navigate("/checkout", { state: { item, purchaseId, delivery } });
+    } catch {
+      showNotification("error", "Could not start checkout. Use HTTPS or localhost.");
+    } finally {
+      submitting.current = false;
+      setBuying(false);
     }
   };
 
@@ -378,7 +401,7 @@ function ProductDetails() {
      LOADING
   ====================================================== */
 
-  if (loading) {
+  if (loading && !product) {
     return (
       <main className="bg-[#f8f7f4] min-h-screen flex items-center justify-center">
         <p className="text-[10px] tracking-[0.3em] uppercase text-black/40">
@@ -553,10 +576,15 @@ function ProductDetails() {
                     >
                       <img
                         src={optimize(img, 900)}
+                        fetchPriority={index === currentImageIndex ? "high" : "low"}
+                        style={index === 0 && initial?.images?.[0] === img ? {
+                          backgroundImage: "url(" + JSON.stringify(optimize(img, 500)) + ")",
+                          backgroundSize: "cover", backgroundPosition: "center"
+                        } : undefined}
                         alt={index === 0 ? product.name : ""}
                         draggable={false}
                         loading={
-                          Math.abs(index - currentImageIndex) <= 1
+                          index === currentImageIndex
                             ? "eager"
                             : "lazy"
                         }
@@ -803,6 +831,7 @@ function ProductDetails() {
                       <button
                         key={size}
                         type="button"
+                        disabled={loading}
                         onClick={() => setSelectedSize(size)}
                         className={`
                           flex-1
@@ -901,7 +930,7 @@ function ProductDetails() {
                   <button
                     type="button"
                     onClick={increaseQuantity}
-                    disabled={product.stock > 0 && quantity >= product.stock}
+                    disabled={loading || (product.stock > 0 && quantity >= product.stock)}
                     className="
                       w-12
                       h-12
@@ -925,7 +954,7 @@ function ProductDetails() {
               <button
                 type="button"
                 onClick={handleAddToCart}
-                disabled={!product.stock || product.stock <= 0}
+                disabled={loading || buying || !product.stock || product.stock <= 0}
                 className="
                   w-full
                   bg-black
@@ -956,7 +985,7 @@ function ProductDetails() {
               <button
                 type="button"
                 onClick={handleBuyNow}
-                disabled={!product.stock || product.stock <= 0}
+                disabled={loading || buying || !product.stock || product.stock <= 0}
                 className="
                   w-full
                   mt-4
@@ -979,7 +1008,7 @@ function ProductDetails() {
                   disabled:cursor-not-allowed
                 "
               >
-                Buy Now
+                {buying ? "Please wait…" : "Buy Now"}
               </button>
 
               {/* SECURE PAYMENT */}

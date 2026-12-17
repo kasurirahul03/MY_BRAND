@@ -11,7 +11,7 @@ import { useAuth } from "./AuthContext";
 const CartContext = createContext();
 
 export function CartProvider({ children }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, logout } = useAuth();
 
   const [cartItems, setCartItems] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -73,8 +73,7 @@ export function CartProvider({ children }) {
 
   const addToCart = async (product) => {
     if (!isAuthenticated) {
-      alert("Please login to add products to your cart.");
-      return;
+      return { success: false, loginRequired: true };
     }
 
     try {
@@ -104,6 +103,10 @@ export function CartProvider({ children }) {
         success: true,
       };
     } catch (error) {
+      if (error.response?.status === 401) {
+        logout();
+        return { success: false, loginRequired: true };
+      }
       console.error(
         "Add To Cart Error:",
         error.response?.data || error.message

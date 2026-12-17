@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import ProductCard from "../components/ProductCard";
-import API from "../services/api";
+import { listMenswear } from "../services/catalog";
 
 function Men() {
   const navigate = useNavigate();
@@ -31,9 +31,9 @@ function Men() {
         setLoading(true);
         setError("");
 
-        const response = await API.get("/api/products/men");
+        const products = await listMenswear();
 
-        setProducts(response.data);
+        setProducts(products);
       } catch (error) {
         console.error("Fetch Men's Products Error:", error);
 

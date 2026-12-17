@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { prepareProduct } from "../services/catalog";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { optimize } from "../utils/optimizeImage";
@@ -8,9 +9,8 @@ function ProductCard({ product }) {
      PRODUCT DATA
   ====================================================== */
 
-  if (!product) {
-    return null;
-  }
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), [product]);
 
   const {
     _id,
@@ -20,7 +20,7 @@ function ProductCard({ product }) {
     oldPrice,
     badge,
     images = [],
-  } = product;
+  } = product || {};
 
 
   /* =====================================================
@@ -93,6 +93,8 @@ function ProductCard({ product }) {
   ====================================================== */
 
   const handleMouseEnter = () => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => prepareProduct(product), 130);
     setIsHovered(true);
   };
 
@@ -102,14 +104,24 @@ function ProductCard({ product }) {
   ====================================================== */
 
   const handleMouseLeave = () => {
+    clearTimeout(timer.current);
     setIsHovered(false);
     setCurrentImageIndex(0);
   };
 
 
+  if (!product) return null;
   return (
     <Link
       to={`/product/${_id}`}
+      onFocus={() => prepareProduct(product)}
+      onPointerDown={event => {
+        if (event.button === 0 && event.pointerType === "mouse" && !event.target.closest("button"))
+          prepareProduct(product, true);
+      }}
+      onClick={event => {
+        if (!event.defaultPrevented) prepareProduct(product, true);
+      }}
       className="group block"
     >
 
@@ -131,6 +143,8 @@ function ProductCard({ product }) {
         {currentImage ? (
           <img
             src={optimize(currentImage, 500)}
+            decoding="async"
+            loading="lazy"
             alt={name || "Product"}
             className="
               w-full

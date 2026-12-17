@@ -1,17 +1,50 @@
-import { Link, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useState, useRef, useEffect } from "react";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import API from "../services/api";
 import { optimize } from "../utils/optimizeImage";
 
+async function openLivePayment(options) {
+  if (!window.Razorpay) {
+    await new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.onload = resolve;
+      script.onerror = () => reject(new Error("Could not load Razorpay. Check your connection."));
+      document.head.appendChild(script);
+    });
+  }
+  return new Promise((resolve, reject) => {
+    const checkout = new window.Razorpay({
+      ...options,
+      name: "REIGN",
+      currency: "INR",
+      description: "REIGN online order",
+      handler: resolve,
+      modal: { ondismiss: () => reject(new Error("Checkout closed. If debited, check your orders before retrying.")) },
+    });
+    checkout.open();
+  });
+}
+
 function Checkout() {
   const navigate = useNavigate();
 
-  const {
-    cartItems,
-    cartTotal,
-  } = useCart();
+  const bag = useCart();
+  const location = useLocation();
+  const direct = location.state?.purchaseId ? location.state : null;
+  const cartItems = direct ? [direct.item] : bag.cartItems;
+  const cartTotal = direct ? direct.item.price * direct.item.quantity : bag.cartTotal;
+  const paymentForm = useRef(null);
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    if (!direct?.delivery || autoOpened.current || !paymentForm.current) return;
+    autoOpened.current = true;
+    // Consume the one-click instruction before making any payment request.
+    navigate("/checkout", { replace: true, state: { ...direct, delivery: null } });
+    paymentForm.current.requestSubmit();
+  }, [direct, navigate]);
 
   const { user } = useAuth();
 
@@ -28,6 +61,7 @@ function Checkout() {
     city: "",
     state: "",
     pinCode: "",
+    ...direct?.delivery,
   });
 
   const handleChange = (event) => {
@@ -38,6 +72,18 @@ function Checkout() {
       [name]: value,
     }));
   };
+
+  const [receipt, setReceipt] = useState("");
+  if (receipt) {
+    return (
+      <main className="min-h-screen bg-[#f8f7f4] px-6 py-40 text-center" role="status">
+        <h1 className="text-3xl">{receipt.title}</h1>
+        <p className="my-5">Order {receipt.id}</p>
+        <p>{receipt.message}</p>
+        <Link className="inline-block mt-8 underline" to="/shop">Continue shopping</Link>
+      </main>
+    );
+  }
 
   if (cartItems.length === 0) {
     return (
@@ -73,64 +119,44 @@ function Checkout() {
   const handleSubmit = async (event) => {
     event.preventDefault();
 
+    if (loading) return;
+    let callbackReceived = false;
+    let orderId;
+    const showResult = result => {
+      setReceipt({
+        id: orderId,
+        title: !result?.paid ? "Checking payment" : result.review ? "Payment received" : "Order confirmed",
+        message: !result?.paid
+          ? "Do not pay again. Check your orders or contact REIGN with this order number."
+          : result.review
+            ? "Your order needs manual review. Please contact REIGN before placing another order."
+            : "Thank you. Your payment has been verified.",
+      });
+      if (result?.paid && !direct) bag.fetchCart();
+    };
     try {
       setLoading(true);
       setError("");
-
-      const orderItems = cartItems.map((item) => ({
-        product: item.id,
-        name: item.name,
-        image: item.image,
-        price: Number(
-          String(item.price).replace(/,/g, "")
-        ),
-        size: item.size,
-        quantity: item.quantity,
-      }));
-
-      const orderData = {
-        email: formData.email,
-        phone: formData.phone,
-
-        shippingAddress: {
-          firstName: formData.firstName,
-          lastName: formData.lastName,
-          address: formData.address,
-          apartment: formData.apartment,
-          city: formData.city,
-          state: formData.state,
-          pinCode: formData.pinCode,
-        },
-
-        items: orderItems,
-
-        subtotal: cartTotal,
-        shippingCost: 0,
+      const { data } = await API.post("/api/orders/live", {
+        ...formData,
+        purchaseId: direct?.purchaseId,
+        items: cartItems.map(({ id, quantity, size }) => ({ product: id, quantity, size })),
         totalAmount: cartTotal,
-      };
-
-      const response = await API.post(
-        "/api/orders",
-        orderData
-      );
-
-      console.log("Order created:", response.data);
-
-      alert("Order created successfully.");
-
-      navigate("/cart");
-
+      });
+      orderId = data.orderId;
+      if (data.paid) return showResult(data);
+      if (!data.key?.startsWith("rzp_live_") || data.amount !== Math.round(cartTotal * 100))
+        throw new Error("Checkout details changed. Refresh your bag.");
+      const result = await openLivePayment({
+        key: data.key, amount: data.amount, order_id: data.order_id,
+        prefill: { email: formData.email, contact: formData.phone.replace(/^0(?=[6-9]\d{9}$)/, "") },
+      });
+      callbackReceived = true;
+      const verification = await API.post("/api/orders/live/verify", result);
+      showResult(verification.data);
     } catch (error) {
-      console.error(
-        "Checkout Error:",
-        error
-      );
-
-      setError(
-        error.response?.data?.message ||
-        "Something went wrong while creating your order."
-      );
-
+      if (callbackReceived) showResult(null);
+      else setError(error.response?.data?.message || error.message || "Checkout unavailable.");
     } finally {
       setLoading(false);
     }
@@ -143,12 +169,13 @@ function Checkout() {
       <section className="px-5 md:px-10 pt-16 md:pt-24 pb-12">
 
         <p className="text-[10px] tracking-[0.3em] uppercase text-black/40 mb-5">
-          AUREL
+          REIGN
         </p>
 
         <h1 className="text-5xl md:text-7xl font-light tracking-tight">
-          Checkout
+          {direct ? "Buy now" : "Checkout"}
         </h1>
+        {direct && <p className="mt-3">Only this item is included. Your bag stays unchanged.</p>}
 
       </section>
 
@@ -156,6 +183,7 @@ function Checkout() {
       <section className="px-5 md:px-10 pb-24">
 
         <form
+          ref={paymentForm}
           onSubmit={handleSubmit}
           className="grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-12 lg:gap-20"
         >
@@ -305,12 +333,11 @@ function Checkout() {
               <div className="border border-black/15 p-5">
 
                 <p className="text-sm mb-2">
-                  Online Payment
+                  Razorpay · Live payment
                 </p>
 
                 <p className="text-xs text-black/50">
-                  UPI, Cards, Net Banking and other payment
-                  methods will be available at payment.
+                  Completing payment will charge you the amount shown below.
                 </p>
 
               </div>
@@ -423,16 +450,16 @@ function Checkout() {
                 className="w-full bg-black text-white py-5 mt-8 text-[10px] tracking-[0.2em] uppercase hover:bg-black/80 transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading
-                  ? "Creating Order..."
-                  : "Continue to Payment"}
+                  ? "Processing payment..."
+                  : "Pay ₹" + cartTotal.toLocaleString("en-IN")}
               </button>
 
               <button
                 type="button"
-                onClick={() => navigate("/cart")}
+                onClick={() => navigate(direct ? "/product/" + direct.item.id : "/cart")}
                 className="w-full mt-4 text-[10px] tracking-[0.2em] uppercase underline underline-offset-4"
               >
-                Return to Cart
+                {direct ? "Return to product" : "Return to Cart"}
               </button>
 
             </div>

@@ -1,0 +1,694 @@
+diff --git a/RAZORPAY-LIVE.md b/RAZORPAY-LIVE.md
+new file mode 100644
+index 0000000..7aed27e
+--- /dev/null
++++ b/RAZORPAY-LIVE.md
+@@ -0,0 +1,21 @@
++# REIGN live payments
++
++This upgrade replaces test checkout. A completed payment charges the customer. Keep the previous branch available for rollback. Deploy backend and frontend together. Old checkout clients will receive HTTP 410.
++
++## Setup
++
++- Use a Node backend with the existing backend dependencies and a transaction-capable MongoDB replica set or sharded cluster. Run node --test backend/routes/paymentChecks.test.mjs from the repository root.
++- Configure RAZORPAY_KEY_ID (rzp_live_ prefix), RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET on the backend only. Generate an independent random webhook secret and enter the same value in the live dashboard. Never commit credentials. Restart or redeploy after changes.
++- Set VITE_BACKENDURL to the backend origin without a trailing slash and rebuild the frontend. Use HTTPS. Allow Razorpay Checkout in any content security policy.
++- Enable automatic capture in the live dashboard. Subscribe to payment.captured, order.paid and payment.failed at https://YOUR-BACKEND/api/razorpay/webhook. Preserve raw JSON bytes through any proxy or serverless adapter. Confirm signature validation and HTTP 204 delivery in the dashboard.
++- Before opening checkout to customers, verify the exact amount on a controlled purchase, the captured payment in Razorpay, one paid and confirmed order, one stock deduction and the updated cart. Replaying the captured event must leave inventory unchanged. Check cancellation and failure paths. A localhost URL cannot receive public webhooks.
++
++## Operations
++
++- The backend recalculates prices, assumes free shipping and INR, and uses one gateway order per unchanged cart revision. If delivery details change after opening Checkout, check for an earlier debit first. Edit the cart to begin a new checkout.
++- A failed attempt can later succeed. If verification is delayed, check the dashboard and order before paying again. Reconcile pending and failed orders against captured payments, especially after downtime. Retry missed signed events. Never ship on the strength of a browser callback alone.
++- Stock is checked at capture, without advance reservation. Monitor orders with paymentReview true and the backend log for paid orders requiring review. They remain pending and cannot be shipped through the status API. Resolve stock or refund manually through Razorpay and reconcile the database. Cancellation does not refund a payment. Refunds, disputes and cleanup of abandoned orders are manual.
++- Before rolling back, disable checkout and reconcile open transactions. Keep webhook processing available for late captures.
++
++Official integration guide https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/
++Webhook verification https://razorpay.com/docs/webhooks/validate-test/
+diff --git a/backend/models/Order.js b/backend/models/Order.js
+index e064551..7226ce8 100644
+--- a/backend/models/Order.js
++++ b/backend/models/Order.js
+@@ -143,6 +143,9 @@ const orderSchema = new mongoose.Schema(
+       default: "pending",
+     },
+ 
++    paymentReview: { type: Boolean, default: false },
++    checkoutSizes: [String],
++    checkoutHash: String,
+     // RAZORPAY DETAILS
+     razorpayOrderId: {
+       type: String,
+diff --git a/backend/routes/livePayments.js b/backend/routes/livePayments.js
+new file mode 100644
+index 0000000..06adab0
+--- /dev/null
++++ b/backend/routes/livePayments.js
+@@ -0,0 +1,166 @@
++import express from "express";
++import axios from "axios";
++import mongoose from "mongoose";
++import { createHash } from "node:crypto";
++import connectDB from "../config/db.js";
++import Order from "../models/Order.js";
++import Product from "../models/Product.js";
++import Cart from "../models/Cart.js";
++import { signed, captured, quote, quantities, subtractPurchased } from "./paymentChecks.mjs";
++
++const router = express.Router();
++const hash = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
++const invalid = (res, message) => res.status(409).json({ message });
++const unavailable = res => res.status(503).json({ message: "Payment service unavailable. If debited, do not pay again. Contact REIGN." });
++
++function gateway() {
++  const { RAZORPAY_KEY_ID: username, RAZORPAY_KEY_SECRET: password,
++    RAZORPAY_WEBHOOK_SECRET: webhookKey } = process.env;
++  if (!username?.startsWith("rzp_live_") || !password || !webhookKey || webhookKey === password)
++    throw new Error("Missing live payment configuration");
++  return axios.create({ baseURL: "https://api.razorpay.com/v1/", auth: { username, password },
++    timeout: 8000, maxRedirects: 0 });
++}
++
++function contact(body) {
++  const clean = key => typeof body[key] === "string" ? body[key].trim() : "";
++  const email = clean("email").toLowerCase();
++  const phone = clean("phone").replace(/[\s-]/g, "");
++  const shippingAddress = {};
++  for (const key of ["firstName","lastName","address","apartment","city","state","pinCode"]) {
++    const value = clean(key);
++    if ((!value && key !== "apartment") || value.length > 250) return null;
++    shippingAddress[key] = value;
++  }
++  if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 254 ||
++      !/^(?:\+?91)?[6-9]\d{9}$/.test(phone) || !/^[1-9]\d{5}$/.test(shippingAddress.pinCode)) return null;
++  return { email, phone, shippingAddress };
++}
++
++function summary(order) {
++  return { orderId: order.id, paid: order.paymentStatus === "paid", review: order.paymentReview };
++}
++
++router.post("/", async (req, res) => {
++  try {
++    const api = gateway();
++    const details = contact(req.body || {});
++    if (!details) return invalid(res, "Check your contact details and Indian delivery address.");
++    const user = req.user.userId;
++    const cart = await Cart.findOne({ user }).lean();
++    if (!cart?.items.length || !cart.updatedAt) return invalid(res, "Refresh your bag.");
++    const lines = cart.items.map(i => ({ product: String(i.product), quantity: i.quantity, size: i.size || "" }));
++    if (hash(lines) !== hash(req.body.items)) return invalid(res, "Your bag changed. Refresh before paying.");
++    const products = await Product.find({ _id: { $in: lines.map(i => i.product) } }).lean();
++    const amount = quote(lines, products);
++    if (!amount || amount !== Math.round(req.body.totalAmount * 100))
++      return invalid(res, "Price, size or availability changed. Review your bag.");
++    const items = lines.map(line => {
++      const p = products.find(row => String(row._id) === line.product);
++      return { ...line, name: p.name, image: p.images?.[0] || "", price: p.price, size: line.size || "One size" };
++    });
++    // A single cart revision reuses the same payable Razorpay order across retries.
++    const _id = hash([user, cart._id, cart.updatedAt, lines]).slice(0, 24);
++    const checkoutHash = hash([details, amount, items]);
++    let order = await Order.findById(_id);
++    if (!order) {
++      const candidate = new Order({ _id, user, ...details, items, checkoutHash, checkoutSizes: lines.map(i => i.size),
++        subtotal: amount / 100, totalAmount: amount / 100, shippingCost: 0 });
++      await candidate.validate();
++      // Fail before exposing Checkout on MongoDB deployments without transactions.
++      await mongoose.connection.transaction(async session => {
++        await Cart.findOne({ _id: cart._id, updatedAt: cart.updatedAt }).session(session).orFail();
++        await candidate.save({ session });
++      });
++      order = candidate;
++    }
++    if (order.paymentStatus === "paid") return res.json(summary(order));
++    if (order.checkoutHash !== checkoutHash || order.orderStatus !== "pending")
++      return invalid(res, "Checkout changed. Check previous payments before editing your bag to start again.");
++    if (!order.razorpayOrderId) {
++      const { data } = await api.post("orders", { amount, currency: "INR", receipt: order.id });
++      if (!/^order_[a-zA-Z0-9]+$/.test(data.id) || data.amount !== amount || data.currency !== "INR")
++        return unavailable(res);
++      order = await Order.findOneAndUpdate({ _id, razorpayOrderId: "" },
++        { $set: { razorpayOrderId: data.id } }, { new: true }) || await Order.findById(_id);
++    }
++    return res.json({ key: process.env.RAZORPAY_KEY_ID, amount, order_id: order.razorpayOrderId, orderId: order.id });
++  } catch (e) {
++    console.error("Checkout creation", e.name, e.response?.status);
++    return unavailable(res);
++  }
++});
++
++// Both the signed webhook and the signed browser callback use the same transaction.
++async function settle(order, payment) {
++  if (order.paymentStatus === "paid") return order;
++  const { data } = await gateway().get("payments/" + payment);
++  const expected = { gatewayId: order.razorpayOrderId, amount: Math.round(order.totalAmount * 100) };
++  if (!captured(expected, payment, data)) return null;
++  return mongoose.connection.transaction(async session => {
++    const current = await Order.findById(order._id).session(session).orFail();
++    if (current.paymentStatus === "paid") return current;
++    if (current.paymentStatus === "refunded") throw new Error("Refunded");
++    const totals = quantities(current.items);
++    const products = await Product.find({ _id: { $in: [...totals.keys()] } }).session(session);
++    const available = products.length === totals.size && products.every(p => p.isActive && p.stock >= totals.get(p.id));
++    current.paymentStatus = "paid";
++    current.razorpayPaymentId = payment;
++    current.paymentReview = !available || current.orderStatus !== "pending";
++    if (!current.paymentReview) {
++      for (const p of products) {
++        const n = totals.get(p.id);
++        const result = await Product.updateOne({ _id: p._id, stock: { $gte: n } },
++          { $inc: { stock: -n } }, { session });
++        if (result.modifiedCount !== 1) throw new Error("Stock conflict");
++      }
++      current.orderStatus = "confirmed";
++      const cart = await Cart.findOne({ user: current.user }).session(session);
++      if (cart) {
++        const purchased = current.items.map((i, index) => ({ product: i.product, size: current.checkoutSizes[index], quantity: i.quantity }));
++        cart.items = subtractPurchased(cart.toObject().items, purchased);
++        await cart.save({ session });
++      }
++    }
++    await current.save({ session });
++    return current;
++  });
++}
++
++router.post("/verify", async (req, res) => {
++  try {
++    const { razorpay_order_id: id, razorpay_payment_id: payment, razorpay_signature: sig } = req.body || {};
++    if (typeof id !== "string" || !/^order_[a-zA-Z0-9]+$/.test(id) ||
++        typeof payment !== "string" || !/^pay_[a-zA-Z0-9]+$/.test(payment)) return res.sendStatus(400);
++    const order = await Order.findOne({ user: req.user.userId, razorpayOrderId: id, checkoutHash: { $exists: true } });
++    if (!order || !signed(order.razorpayOrderId + "|" + payment, sig, process.env.RAZORPAY_KEY_SECRET))
++      return res.sendStatus(403);
++    const result = await settle(order, payment);
++    return result ? res.json(summary(result)) : res.status(202).json(summary(order));
++  } catch { return unavailable(res); }
++});
++
++export async function webhook(req, res) {
++  try {
++    if (!Buffer.isBuffer(req.body) ||
++        !signed(req.body, req.get("x-razorpay-signature"), process.env.RAZORPAY_WEBHOOK_SECRET))
++      return res.sendStatus(401);
++    const event = JSON.parse(req.body.toString("utf8"));
++    if (!["payment.captured","order.paid","payment.failed"].includes(event.event)) return res.sendStatus(204);
++    const p = event.payload?.payment?.entity;
++    if (!p?.order_id || !/^pay_[a-zA-Z0-9]+$/.test(p.id)) return res.sendStatus(204);
++    await connectDB();
++    const order = await Order.findOne({ razorpayOrderId: p.order_id, checkoutHash: { $exists: true } });
++    if (!order) return res.sendStatus(204);
++    if (event.event === "payment.failed") {
++      await Order.updateOne({ _id: order._id, paymentStatus: "pending" }, { $set: { paymentStatus: "failed" } });
++    } else {
++      const result = await settle(order, p.id);
++      if (!result) return res.sendStatus(503);
++      if (result.paymentReview) console.error("Paid order requires review", result.id);
++    }
++    return res.sendStatus(204);
++  } catch { return res.sendStatus(503); }
++}
++
++export default router;
+diff --git a/backend/routes/orderRoutes.js b/backend/routes/orderRoutes.js
+index 150c4e4..afd98a8 100644
+--- a/backend/routes/orderRoutes.js
++++ b/backend/routes/orderRoutes.js
+@@ -1,100 +1,15 @@
+-import testPayments from "./testPayments.js";
++import livePayments from "./livePayments.js";
+ import express from "express";
+ import Order from "../models/Order.js";
+-import Product from "../models/Product.js";
++
+ import authMiddleware from "../middleware/authMiddleware.js";
+ import adminMiddleware from "../middleware/adminMiddleware.js";
+ 
+ const router = express.Router();
+-router.use("/test", authMiddleware, testPayments);
+-
+-/*
+-========================================
+-CREATE ORDER
+-========================================
+-POST /api/orders
+-*/
+-router.post("/", authMiddleware, async (req, res) => {
+-  try {
+-    const {
+-      email,
+-      phone,
+-      shippingAddress,
+-      items,
+-      subtotal,
+-      shippingCost,
+-      totalAmount,
+-    } = req.body;
+-
+-    // Validate required fields
+-    if (
+-      !email ||
+-      !phone ||
+-      !shippingAddress ||
+-      !items ||
+-      items.length === 0
+-    ) {
+-      return res.status(400).json({
+-        message: "Required order details are missing",
+-      });
+-    }
+-
+-    // Validate products and stock
+-    for (const item of items) {
+-      const product = await Product.findById(item.product);
+-
+-      if (!product) {
+-        return res.status(404).json({
+-          message: `Product not found: ${item.name}`,
+-        });
+-      }
+-
+-      if (!product.isActive) {
+-        return res.status(400).json({
+-          message: `${product.name} is currently unavailable`,
+-        });
+-      }
+-
+-      if (product.stock < item.quantity) {
+-        return res.status(400).json({
+-          message: `Insufficient stock for ${product.name}`,
+-        });
+-      }
+-    }
+-
+-    // Create order
+-    const order = await Order.create({
+-      user: req.user.userId,
+-
+-      email,
+-      phone,
+-
+-      shippingAddress,
+-
+-      items,
+-
+-      subtotal,
+-      shippingCost: shippingCost || 0,
+-      totalAmount,
+-
+-      paymentMethod: "razorpay",
+-      paymentStatus: "pending",
+-      orderStatus: "pending",
+-    });
+-
+-    res.status(201).json({
+-      message: "Order created successfully",
+-      order,
+-    });
+-  } catch (error) {
+-    console.error("Create Order Error:", error);
+-
+-    res.status(500).json({
+-      message: "Failed to create order",
+-    });
+-  }
+-});
+-
++router.use("/live", authMiddleware, livePayments);
++router.post("/", authMiddleware, (req, res) =>
++  res.status(410).json({ message: "Refresh the store to use secure checkout." })
++);
+ 
+ /*
+ ========================================
+@@ -216,6 +131,9 @@ router.patch(
+         });
+       }
+ 
++      if (order.paymentStatus !== "paid" || order.paymentReview) {
++        return res.status(409).json({ message: "Payment pending or requires review." });
++      }
+       order.orderStatus = orderStatus;
+ 
+       await order.save();
+diff --git a/backend/routes/paymentChecks.mjs b/backend/routes/paymentChecks.mjs
+new file mode 100644
+index 0000000..b964144
+--- /dev/null
++++ b/backend/routes/paymentChecks.mjs
+@@ -0,0 +1,50 @@
++import { createHmac, timingSafeEqual } from "node:crypto";
++
++export function quote(items, products) {
++  const remaining = new Map(products.map(p => [String(p._id), p.stock]));
++  let amount = 0;
++  for (const { product, size, quantity } of items) {
++    const p = products.find(row => String(row._id) === product);
++    if (!p?.isActive || !Number.isSafeInteger(quantity) || quantity < 1 ||
++        !(remaining.get(product) >= quantity) ||
++        (p.sizes?.length && !p.sizes.includes(size))) return null;
++    remaining.set(product, remaining.get(product) - quantity);
++    amount += Math.round(p.price * 100) * quantity;
++  }
++  return Number.isSafeInteger(amount) && amount >= 100 ? amount : null;
++}
++
++export function signed(bytes, signature, secret) {
++  if (!secret || typeof signature !== "string" || !/^[a-f0-9]{64}$/.test(signature)) return false;
++  return timingSafeEqual(createHmac("sha256", secret).update(bytes).digest(), Buffer.from(signature, "hex"));
++}
++
++export function captured(attempt, payment, data) {
++  return data.id === payment && data.order_id === attempt.gatewayId &&
++    data.amount === attempt.amount && data.currency === "INR" &&
++    data.status === "captured" && data.captured === true && !data.amount_refunded;
++}
++
++export function matchesPayment(attempt, payment, signature, data, secret) {
++  return signed(attempt.gatewayId + "|" + payment, signature, secret) && captured(attempt, payment, data);
++}
++
++export function quantities(items) {
++  const totals = new Map();
++  for (const item of items) {
++    const id = String(item.product);
++    totals.set(id, (totals.get(id) || 0) + item.quantity);
++  }
++  return totals;
++}
++
++export function subtractPurchased(cart, purchased) {
++  const key = i => JSON.stringify([String(i.product), i.size || ""]);
++  const remaining = new Map();
++  for (const i of purchased) remaining.set(key(i), (remaining.get(key(i)) || 0) + i.quantity);
++  return cart.map(i => {
++    const n = Math.min(i.quantity, remaining.get(key(i)) || 0);
++    remaining.set(key(i), (remaining.get(key(i)) || 0) - n);
++    return { ...i, quantity: i.quantity - n };
++  }).filter(i => i.quantity > 0);
++}
+diff --git a/backend/routes/paymentChecks.test.mjs b/backend/routes/paymentChecks.test.mjs
+new file mode 100644
+index 0000000..f55cbe4
+--- /dev/null
++++ b/backend/routes/paymentChecks.test.mjs
+@@ -0,0 +1,27 @@
++import assert from "node:assert/strict";
++import { createHmac } from "node:crypto";
++import { quote, matchesPayment } from "./paymentChecks.mjs";
++const products = [{ _id: "a", price: 499.99, stock: 2, sizes: ["M"], isActive: true }];
++const item = { product: "a", quantity: 2, size: "M", price: 1 };
++assert.equal(quote([item], products), 99998);
++assert.equal(quote([item, item], products), null);
++for (const quantity of [-1, 0, 1.5, "1"]) assert.equal(quote([{ ...item, quantity }], products), null);
++assert.equal(quote([{ ...item, size: "S" }], products), null);
++const attempt = { gatewayId: "order_a", amount: 99998 };
++const signature = createHmac("sha256", "fake").update("order_a|pay_b").digest("hex");
++const data = { order_id: "order_a", id: "pay_b", currency: "INR", amount: 99998, captured: true, status: "captured" };
++const check = (changes, sig = signature) => matchesPayment(attempt, "pay_b", sig, { ...data, ...changes }, "fake");
++assert.ok(check({}));
++assert.ok(!check({}, "0".repeat(64)));
++for (const changes of [{ amount: 1 }, { currency: "USD" }, { order_id: "other" },
++  { id: "other" }, { captured: false }, { status: "authorized" }]) assert.ok(!check(changes));
++import { signed, quantities, subtractPurchased, captured } from "./paymentChecks.mjs";
++const raw = Buffer.from('{ "event": "payment.captured" }');
++const sig = createHmac("sha256", "webhook").update(raw).digest("hex");
++assert.ok(signed(raw, sig, "webhook"));
++assert.ok(!signed(raw, sig, "wrong"));
++assert.ok(!signed(Buffer.from(JSON.stringify(JSON.parse(raw))), sig, "webhook"));
++assert.ok(!captured(attempt, "pay_b", { ...data, amount_refunded: 100 }));
++assert.equal(quantities([item, item]).get("a"), 4);
++assert.deepEqual(subtractPurchased([{ ...item, quantity: 3 }, { ...item, size: "S" }], [item]),
++  [{ ...item, quantity: 1 }, { ...item, size: "S" }]);
+diff --git a/backend/routes/testPaymentChecks.mjs b/backend/routes/testPaymentChecks.mjs
+deleted file mode 100644
+index f429e1f..0000000
+--- a/backend/routes/testPaymentChecks.mjs
++++ /dev/null
+@@ -1,25 +0,0 @@
+-import { createHmac, timingSafeEqual } from "node:crypto";
+-
+-export function quote(items, products) {
+-  const remaining = new Map(products.map(p => [String(p._id), p.stock]));
+-  let amount = 0;
+-  for (const { product, size, quantity } of items) {
+-    const p = products.find(row => String(row._id) === product);
+-    if (!p?.isActive || !Number.isSafeInteger(quantity) || quantity < 1 ||
+-        !(remaining.get(product) >= quantity) ||
+-        (p.sizes?.length && !p.sizes.includes(size))) return null;
+-    remaining.set(product, remaining.get(product) - quantity);
+-    amount += Math.round(p.price * 100) * quantity;
+-  }
+-  return Number.isSafeInteger(amount) && amount >= 100 ? amount : null;
+-}
+-
+-export function matchesPayment(attempt, payment, signature, data, secret) {
+-  const mac = createHmac("sha256", secret)
+-    .update(attempt.gatewayId + "|" + payment).digest();
+-  return typeof signature === "string" && /^[a-f0-9]{64}$/.test(signature) &&
+-    timingSafeEqual(mac, Buffer.from(signature, "hex")) &&
+-    data.id === payment && data.order_id === attempt.gatewayId &&
+-    data.amount === attempt.amount && data.currency === "INR" &&
+-    data.status === "captured" && data.captured === true;
+-}
+diff --git a/backend/routes/testPaymentChecks.test.mjs b/backend/routes/testPaymentChecks.test.mjs
+deleted file mode 100644
+index 9ec9b00..0000000
+--- a/backend/routes/testPaymentChecks.test.mjs
++++ /dev/null
+@@ -1,17 +0,0 @@
+-import assert from "node:assert/strict";
+-import { createHmac } from "node:crypto";
+-import { quote, matchesPayment } from "./testPaymentChecks.mjs";
+-const products = [{ _id: "a", price: 499.99, stock: 2, sizes: ["M"], isActive: true }];
+-const item = { product: "a", quantity: 2, size: "M", price: 1 };
+-assert.equal(quote([item], products), 99998);
+-assert.equal(quote([item, item], products), null);
+-for (const quantity of [-1, 0, 1.5, "1"]) assert.equal(quote([{ ...item, quantity }], products), null);
+-assert.equal(quote([{ ...item, size: "S" }], products), null);
+-const attempt = { gatewayId: "order_a", amount: 99998 };
+-const signature = createHmac("sha256", "fake").update("order_a|pay_b").digest("hex");
+-const data = { order_id: "order_a", id: "pay_b", currency: "INR", amount: 99998, captured: true, status: "captured" };
+-const check = (changes, sig = signature) => matchesPayment(attempt, "pay_b", sig, { ...data, ...changes }, "fake");
+-assert.ok(check({}));
+-assert.ok(!check({}, "0".repeat(64)));
+-for (const changes of [{ amount: 1 }, { currency: "USD" }, { order_id: "other" },
+-  { id: "other" }, { captured: false }, { status: "authorized" }]) assert.ok(!check(changes));
+diff --git a/backend/routes/testPayments.js b/backend/routes/testPayments.js
+deleted file mode 100644
+index 4236467..0000000
+--- a/backend/routes/testPayments.js
++++ /dev/null
+@@ -1,67 +0,0 @@
+-import express from "express";
+-import mongoose from "mongoose";
+-import axios from "axios";
+-import Product from "../models/Product.js";
+-import { matchesPayment, quote } from "./testPaymentChecks.mjs";
+-
+-const router = express.Router();
+-const Attempt = mongoose.model("TestPayment", new mongoose.Schema({
+-  user: mongoose.Schema.Types.ObjectId,
+-  gatewayId: { type: String, unique: true },
+-  amount: Number,
+-  paymentId: String,
+-  createdAt: { type: Date, default: Date.now, expires: 86400 },
+-}));
+-
+-router.use((req, res, next) => {
+-  const { RAZORPAY_KEY_ID: username, RAZORPAY_KEY_SECRET: password } = process.env;
+-  if (!username?.startsWith("rzp_test_") || !password) {
+-    return res.status(503).json({ message: "Configure Razorpay test keys on the backend first." });
+-  }
+-  res.locals.gateway = axios.create({
+-    baseURL: "https://api.razorpay.com/v1/",
+-    auth: { username, password }, timeout: 12000, maxRedirects: 0,
+-  });
+-  next();
+-});
+-
+-router.post("/", async (req, res) => {
+-  try {
+-    const { items, totalAmount } = req.body || {};
+-    if (!Array.isArray(items) || !items.length || items.length > 100 ||
+-        items.some(i => !/^[a-f0-9]{24}$/.test(String(i?.product)) || typeof i.product !== "string")) {
+-      return res.status(400).json({ message: "Check your bag and try again." });
+-    }
+-    const products = await Product.find({ _id: { $in: items.map(i => i.product) } }).lean();
+-    const amount = quote(items, products);
+-    if (!amount || amount !== Math.round(totalAmount * 100)) {
+-      return res.status(409).json({ message: "Check prices, sizes and stock in your bag." });
+-    }
+-    const { data } = await res.locals.gateway.post("orders", { amount, currency: "INR" });
+-    await Attempt.create({ user: req.user.userId, amount, gatewayId: data.id });
+-    res.json({ key: process.env.RAZORPAY_KEY_ID, amount, order_id: data.id });
+-  } catch {
+-    res.status(502).json({ message: "Could not start test checkout. Check the test keys and connection." });
+-  }
+-});
+-
+-router.post("/verify", async (req, res) => {
+-  try {
+-    const { razorpay_order_id: id, razorpay_payment_id: payment, razorpay_signature: signature } = req.body || {};
+-    if (typeof id !== "string" || typeof payment !== "string" || !/^pay_[a-zA-Z0-9]+$/.test(payment)) {
+-      return res.sendStatus(400);
+-    }
+-    const attempt = await Attempt.findOne({ user: req.user.userId, gatewayId: id });
+-    if (!attempt) return res.sendStatus(404);
+-    const { data } = await res.locals.gateway.get("payments/" + payment);
+-    if (!matchesPayment(attempt, payment, signature, data, process.env.RAZORPAY_KEY_SECRET)) {
+-      return res.status(409).json({ message: "Test payment unverified. Check capture status in the Razorpay test dashboard." });
+-    }
+-    await Attempt.updateOne({ _id: attempt._id }, { $set: { paymentId: payment } });
+-    res.json({ verified: true, payment });
+-  } catch {
+-    res.status(502).json({ message: "Unable to verify. Check the test dashboard." });
+-  }
+-});
+-
+-export default router;
+diff --git a/backend/server.js b/backend/server.js
+index d295709..4e1a2a8 100644
+--- a/backend/server.js
++++ b/backend/server.js
+@@ -1,3 +1,4 @@
++import { webhook } from "./routes/livePayments.js";
+ import express from "express";
+ import cors from "cors";
+ import dotenv from "dotenv";
+@@ -16,6 +17,7 @@ dotenv.config({ override: true });
+ const app = express();
+ 
+ app.use(cors());
++app.post("/api/razorpay/webhook", express.raw({ type: "application/json" }), webhook);
+ app.use(express.json());
+ 
+ 
+diff --git a/webfrontend/src/pages/Checkout.jsx b/webfrontend/src/pages/Checkout.jsx
+index d6ac56e..a0cfb34 100644
+--- a/webfrontend/src/pages/Checkout.jsx
++++ b/webfrontend/src/pages/Checkout.jsx
+@@ -5,7 +5,7 @@ import { useAuth } from "../context/AuthContext";
+ import API from "../services/api";
+ import { optimize } from "../utils/optimizeImage";
+ 
+-async function openTestPayment(options) {
++async function openLivePayment(options) {
+   if (!window.Razorpay) {
+     await new Promise((resolve, reject) => {
+       const script = document.createElement("script");
+@@ -20,9 +20,9 @@ async function openTestPayment(options) {
+       ...options,
+       name: "REIGN",
+       currency: "INR",
+-      description: "Test only · No real charge",
++      description: "REIGN online order",
+       handler: resolve,
+-      modal: { ondismiss: () => reject(new Error("Test checkout closed. Your bag is unchanged.")) },
++      modal: { ondismiss: () => reject(new Error("Checkout closed. If debited, check your orders before retrying.")) },
+     });
+     checkout.open();
+   });
+@@ -34,6 +34,7 @@ function Checkout() {
+   const {
+     cartItems,
+     cartTotal,
++    fetchCart,
+   } = useCart();
+ 
+   const { user } = useAuth();
+@@ -66,10 +67,10 @@ function Checkout() {
+   if (receipt) {
+     return (
+       <main className="min-h-screen bg-[#f8f7f4] px-6 py-40 text-center" role="status">
+-        <h1 className="text-3xl">Test payment verified</h1>
+-        <p className="my-5">{receipt}</p>
+-        <p>No money moved. No order will ship. Your bag is unchanged.</p>
+-        <Link className="inline-block mt-8 underline" to="/cart">Return to bag</Link>
++        <h1 className="text-3xl">{receipt.title}</h1>
++        <p className="my-5">Order {receipt.id}</p>
++        <p>{receipt.message}</p>
++        <Link className="inline-block mt-8 underline" to="/shop">Continue shopping</Link>
+       </main>
+     );
+   }
+@@ -108,24 +109,43 @@ function Checkout() {
+   const handleSubmit = async (event) => {
+     event.preventDefault();
+ 
++    if (loading) return;
++    let callbackReceived = false;
++    let orderId;
++    const showResult = result => {
++      setReceipt({
++        id: orderId,
++        title: !result?.paid ? "Checking payment" : result.review ? "Payment received" : "Order confirmed",
++        message: !result?.paid
++          ? "Do not pay again. Check your orders or contact REIGN with this order number."
++          : result.review
++            ? "Your order needs manual review. Please contact REIGN before placing another order."
++            : "Thank you. Your payment has been verified.",
++      });
++      if (result?.paid) fetchCart();
++    };
+     try {
+       setLoading(true);
+       setError("");
+-
+-      const { data } = await API.post("/api/orders/test", {
++      const { data } = await API.post("/api/orders/live", {
++        ...formData,
+         items: cartItems.map(({ id, quantity, size }) => ({ product: id, quantity, size })),
+         totalAmount: cartTotal,
+       });
+-      if (!data.key?.startsWith("rzp_test_")) throw new Error("Test checkout unavailable.");
+-      const result = await openTestPayment({
+-        ...data,
++      orderId = data.orderId;
++      if (data.paid) return showResult(data);
++      if (!data.key?.startsWith("rzp_live_") || data.amount !== Math.round(cartTotal * 100))
++        throw new Error("Checkout details changed. Refresh your bag.");
++      const result = await openLivePayment({
++        key: data.key, amount: data.amount, order_id: data.order_id,
+         prefill: { email: formData.email, contact: formData.phone },
+       });
+-      const verification = await API.post("/api/orders/test/verify", result);
+-      if (!verification.data.verified) throw new Error("Test payment unverified.");
+-      setReceipt(verification.data.payment);
++      callbackReceived = true;
++      const verification = await API.post("/api/orders/live/verify", result);
++      showResult(verification.data);
+     } catch (error) {
+-      setError(error.response?.data?.message || error.message || "Test checkout unavailable.");
++      if (callbackReceived) showResult(null);
++      else setError(error.response?.data?.message || error.message || "Checkout unavailable.");
+     } finally {
+       setLoading(false);
+     }
+@@ -300,12 +320,11 @@ function Checkout() {
+               <div className="border border-black/15 p-5">
+ 
+                 <p className="text-sm mb-2">
+-                  Razorpay Test Mode · No real charge
++                  Razorpay · Live payment
+                 </p>
+ 
+                 <p className="text-xs text-black/50">
+-                  UPI, Cards, Net Banking and other payment
+-                  methods will be available at payment.
++                  Completing payment will charge you the amount shown below.
+                 </p>
+ 
+               </div>
+@@ -418,8 +437,8 @@ function Checkout() {
+                 className="w-full bg-black text-white py-5 mt-8 text-[10px] tracking-[0.2em] uppercase hover:bg-black/80 transition disabled:opacity-50 disabled:cursor-not-allowed"
+               >
+                 {loading
+-                  ? "Processing test payment..."
+-                  : "Try test payment"}
++                  ? "Processing payment..."
++                  : "Pay ₹" + cartTotal.toLocaleString("en-IN")}
+               </button>
+ 
+               <button

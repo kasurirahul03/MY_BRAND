@@ -7,6 +7,7 @@ const API = axios.create({
 
 API.interceptors.request.use(
   (config) => {
+    if (config.publicCatalog && config.method === "get") return config;
     const token = localStorage.getItem("token");
 
     if (token) {

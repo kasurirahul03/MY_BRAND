@@ -14,7 +14,7 @@ import shirt from "../assets/shirt.png"
 import bottomwear from "../assets/bottomwear.png"
 import shoee from "../assets/shoee.png"
 
-import API from "../services/api";
+import { listProducts } from "../services/catalog";
 import homepage from "../assets/homepage.png";
 
 /* =====================================================
@@ -178,6 +178,9 @@ function HeroSlider() {
               {/* Phone (default) */}
               <img
                 src={slide.mobile}
+                fetchPriority={i === index ? "high" : "low"}
+                loading={i === index ? "eager" : "lazy"}
+                decoding="async"
                 alt={slide.alt}
                 draggable={false}
                 className="w-full h-full object-cover object-center"
@@ -239,11 +242,11 @@ function Home() {
         setLoadingProducts(true);
         setProductError("");
 
-        const response = await API.get("/api/products");
+        const rows = await listProducts();
 
         // Backend already returns newest products first
         // We only show the latest 4 on the homepage.
-        setProducts(response.data.slice(0, 4));
+        setProducts(rows.slice(0, 4));
       } catch (error) {
         console.error("Fetch New Arrivals Error:", error);
 

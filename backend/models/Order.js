@@ -143,6 +143,10 @@ const orderSchema = new mongoose.Schema(
       default: "pending",
     },
 
+    paymentReview: { type: Boolean, default: false },
+    directPurchase: Boolean,
+    checkoutSizes: [String],
+    checkoutHash: String,
     // RAZORPAY DETAILS
     razorpayOrderId: {
       type: String,

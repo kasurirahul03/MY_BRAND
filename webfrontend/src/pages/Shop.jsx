@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import ProductCard from "../components/ProductCard";
-import API from "../services/api";
+import { listProducts } from "../services/catalog";
 
 function Shop() {
   const [products, setProducts] = useState([]);
@@ -14,9 +14,9 @@ function Shop() {
         setLoading(true);
         setError("");
 
-        const response = await API.get("/api/products");
+        const rows = await listProducts();
 
-        setProducts(response.data);
+        setProducts(rows);
       } catch (error) {
         console.error("Fetch Products Error:", error);
 

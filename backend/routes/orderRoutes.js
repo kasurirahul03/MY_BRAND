@@ -1,98 +1,15 @@
+import livePayments from "./livePayments.js";
 import express from "express";
 import Order from "../models/Order.js";
-import Product from "../models/Product.js";
+
 import authMiddleware from "../middleware/authMiddleware.js";
 import adminMiddleware from "../middleware/adminMiddleware.js";
 
 const router = express.Router();
-
-/*
-========================================
-CREATE ORDER
-========================================
-POST /api/orders
-*/
-router.post("/", authMiddleware, async (req, res) => {
-  try {
-    const {
-      email,
-      phone,
-      shippingAddress,
-      items,
-      subtotal,
-      shippingCost,
-      totalAmount,
-    } = req.body;
-
-    // Validate required fields
-    if (
-      !email ||
-      !phone ||
-      !shippingAddress ||
-      !items ||
-      items.length === 0
-    ) {
-      return res.status(400).json({
-        message: "Required order details are missing",
-      });
-    }
-
-    // Validate products and stock
-    for (const item of items) {
-      const product = await Product.findById(item.product);
-
-      if (!product) {
-        return res.status(404).json({
-          message: `Product not found: ${item.name}`,
-        });
-      }
-
-      if (!product.isActive) {
-        return res.status(400).json({
-          message: `${product.name} is currently unavailable`,
-        });
-      }
-
-      if (product.stock < item.quantity) {
-        return res.status(400).json({
-          message: `Insufficient stock for ${product.name}`,
-        });
-      }
-    }
-
-    // Create order
-    const order = await Order.create({
-      user: req.user.userId,
-
-      email,
-      phone,
-
-      shippingAddress,
-
-      items,
-
-      subtotal,
-      shippingCost: shippingCost || 0,
-      totalAmount,
-
-      paymentMethod: "razorpay",
-      paymentStatus: "pending",
-      orderStatus: "pending",
-    });
-
-    res.status(201).json({
-      message: "Order created successfully",
-      order,
-    });
-  } catch (error) {
-    console.error("Create Order Error:", error);
-
-    res.status(500).json({
-      message: "Failed to create order",
-    });
-  }
-});
-
+router.use("/live", authMiddleware, livePayments);
+router.post("/", authMiddleware, (req, res) =>
+  res.status(410).json({ message: "Refresh the store to use secure checkout." })
+);
 
 /*
 ========================================
@@ -214,6 +131,9 @@ router.patch(
         });
       }
 
+      if (order.paymentStatus !== "paid" || order.paymentReview) {
+        return res.status(409).json({ message: "Payment pending or requires review." });
+      }
       order.orderStatus = orderStatus;
 
       await order.save();

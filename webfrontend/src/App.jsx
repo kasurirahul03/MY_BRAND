@@ -1,4 +1,4 @@
-import { useLayoutEffect } from "react";
+import { lazy, Suspense, useLayoutEffect } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
@@ -7,33 +7,33 @@ import Footer from "./components/Footer";
 import Home from "./pages/Home";
 import Shop from "./pages/Shop";
 import ProductDetails from "./pages/ProductDetails";
-import Cart from "./pages/Cart";
-import Checkout from "./pages/Checkout";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import Account from "./pages/Account";
-import MyOrders from "./pages/Myorders";
+const Cart = lazy(() => import("./pages/Cart"));
+const Checkout = lazy(() => import("./pages/Checkout"));
+const Login = lazy(() => import("./pages/Login"));
+const Register = lazy(() => import("./pages/Register"));
+const Account = lazy(() => import("./pages/Account"));
+const MyOrders = lazy(() => import("./pages/Myorders"));
 
-import Men from "./pages/Men";
-import About from "./pages/About";
-import Footwear from "./pages/Footwear";
-import Accessories from "./pages/Accessories";
-import Contact from "./smallpages/Contact";
+const Men = lazy(() => import("./pages/Men"));
+const About = lazy(() => import("./pages/About"));
+const Footwear = lazy(() => import("./pages/Footwear"));
+const Accessories = lazy(() => import("./pages/Accessories"));
+const Contact = lazy(() => import("./smallpages/Contact"));
 
-import ReturnExchange from "./pages/ReturnExchange";
-import OurStory from "./pages/OurStory";
-import Privacy from "./pages/Privacy";
-import Terms from "./pages/Terms";
-import FAQ from "./smallpages/FAQ";
-import Shipping from "./smallpages/Shipping";
+const ReturnExchange = lazy(() => import("./pages/ReturnExchange"));
+const OurStory = lazy(() => import("./pages/OurStory"));
+const Privacy = lazy(() => import("./pages/Privacy"));
+const Terms = lazy(() => import("./pages/Terms"));
+const FAQ = lazy(() => import("./smallpages/FAQ"));
+const Shipping = lazy(() => import("./smallpages/Shipping"));
 
-import AdminLayout from "./admin/AdminLayout";
-import AdminDashboard from "./admin/Dashboard";
-import AdminProducts from "./admin/Products";
-import AddProduct from "./admin/AddProduct";
-import EditProduct from "./admin/EditProduct";
-import Orders from "./admin/Orders";
-import Customers from "./admin/Customers";
+const AdminLayout = lazy(() => import("./admin/AdminLayout"));
+const AdminDashboard = lazy(() => import("./admin/Dashboard"));
+const AdminProducts = lazy(() => import("./admin/Products"));
+const AddProduct = lazy(() => import("./admin/AddProduct"));
+const EditProduct = lazy(() => import("./admin/EditProduct"));
+const Orders = lazy(() => import("./admin/Orders"));
+const Customers = lazy(() => import("./admin/Customers"));
 
 import { CartProvider } from "./context/CartContext";
 import { AuthProvider } from "./context/AuthContext";
@@ -64,11 +64,12 @@ function AppContent() {
 
       {/* Main Content - min-h keeps footer below the fold while pages load */}
       <main className="flex-1 min-h-[80vh]">
+        <Suspense fallback={<div role="status" className="p-12 text-center">Loading…</div>}>
         <Routes>
           {/* PUBLIC ROUTES */}
           <Route path="/" element={<Home />} />
           <Route path="/shop" element={<Shop />} />
-          <Route path="/product/:id" element={<ProductDetails />} />
+          <Route path="/product/:id" element={<ProductDetails key={location.pathname} />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
@@ -127,6 +128,7 @@ function AppContent() {
             <Route path="customers" element={<Customers />} />
           </Route>
         </Routes>
+        </Suspense>
       </main>
 
       {/* Footer */}

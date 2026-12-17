@@ -45,7 +45,7 @@ router.get("/", async (req, res) => {
       isActive: true,
     }).sort({
       createdAt: -1,
-    });
+    }).lean();
 
     res.status(200).json(products);
   } catch (error) {
@@ -82,7 +82,7 @@ router.get("/men", async (req, res) => {
       ],
     }).sort({
       createdAt: -1,
-    });
+    }).lean();
 
     res.status(200).json(products);
   } catch (error) {
@@ -107,7 +107,7 @@ router.get("/accessories", async (req, res) => {
       productType: "accessory",
     }).sort({
       createdAt: -1,
-    });
+    }).lean();
 
     res.status(200).json(products);
   } catch (error) {
@@ -132,7 +132,7 @@ router.get("/footwear", async (req, res) => {
       productType: "footwear",
     }).sort({
       createdAt: -1,
-    });
+    }).lean();
 
     res.status(200).json(products);
   } catch (error) {
@@ -155,7 +155,7 @@ router.get("/related/:id", async (req, res) => {
   try {
     const currentProduct = await Product.findById(
       req.params.id
-    );
+    ).select("isActive productType category").lean();
 
     if (!currentProduct || !currentProduct.isActive) {
       return res.status(404).json({
@@ -180,7 +180,7 @@ router.get("/related/:id", async (req, res) => {
       .sort({
         createdAt: -1,
       })
-      .limit(12);
+      .limit(12).lean();
 
     res.status(200).json(relatedProducts);
   } catch (error) {
