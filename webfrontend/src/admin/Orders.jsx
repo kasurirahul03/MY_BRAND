@@ -61,7 +61,9 @@ function Detail({o,close,apply,download}) {
     setError("");
     if (["ship","tracking"].includes(action) && (!courier.trim() || !tracking.trim())) return setError("Enter courier and tracking number.");
     if (["cancel","cancelHold","refundCheck","note"].includes(action) && !note.trim()) return setError("Enter a note, cancellation reason or refund reference below.");
+    // AELITE order tracking v1
     const prompts = {
+      out:"Has the courier confirmed this parcel is out for delivery?",
       ship:"Mark shipped and show the tracking number to the customer?",
       tracking:"Replace the customer’s tracking details?",
       deliver:cod ? "Confirm receipt of "+price(o.totalAmount)+" in cash and mark delivered?" : "Confirm delivery?",
@@ -93,6 +95,7 @@ function Detail({o,close,apply,download}) {
       <section><h3 className={label}>Delivery</h3><p className="font-medium mt-2">{customer(o)}</p>
         <p>{[a.address,a.apartment,a.city,a.state,a.pinCode].filter(Boolean).join(", ")}</p>
         <p>{o.phone} · {o.email}</p>
+        {o.couponCode&&<p>Coupon {o.couponCode} · −₹{o.discount}</p>}
         {canShip(o) && <button className={btn+" mt-3"} disabled={saving} onClick={()=>download(o)}><Download size={16}/> Shipping sheet</button>}
       </section>
       <section>{o.items.map((i,k)=><div key={k} className="flex items-center gap-3 border-t border-black/10 py-3">
@@ -107,6 +110,7 @@ function Detail({o,close,apply,download}) {
             <input className={input} aria-label="Tracking number" placeholder="Tracking number" value={tracking} maxLength={90} onChange={e=>setTracking(e.target.value)}/>
           </div>
           <button className={btn} onClick={()=>change(shipped?"tracking":"ship")}>{shipped?"Update tracking":"Mark shipped"}</button>
+          {shipped && (history.some(h=>h.action==="out")?<span className="ml-2">Out for delivery</span>:<button type="button" className={btn+" ml-2"} onClick={()=>change("out")}>Out for delivery</button>)}
           {shipped && <button className={btn+" ml-2 bg-black text-white"} onClick={()=>change("deliver")}>{cod?"Confirm cash & delivery":"Mark delivered"}</button>}
         </>}
         {o.paymentReview && <div className="p-4 bg-amber-50">Check payment and inventory before dispatch.

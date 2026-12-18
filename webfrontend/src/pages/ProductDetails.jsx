@@ -19,9 +19,9 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-import { useAuth } from "../context/AuthContext";
+
 import { useCart } from "../context/CartContext";
-import API from "../services/api";
+
 import ProductCard from "../components/ProductCard";
 import { optimize } from "../utils/optimizeImage";
 
@@ -128,7 +128,7 @@ function ProductDetails() {
   const navigate = useNavigate();
 
   const { addToCart } = useCart();
-  const { logout } = useAuth();
+  
   const [buying, setBuying] = useState(false);
   const submitting = useRef(false);
 
@@ -342,20 +342,7 @@ function ProductDetails() {
       const item = { id, size: selectedSize, quantity, price: Number(product.price), oldPrice: product.oldPrice,
         name: product.name, image: product.images?.[0] || "" };
       const purchaseId = crypto.randomUUID();
-      let delivery = null;
-      try {
-        const { data } = await API.get("/api/orders/live/delivery", { timeout: 1200 });
-        const address = data?.shippingAddress;
-        if (address) {
-          delivery = { email: data.email, phone: data.phone, ...address };
-        }
-      } catch (error) {
-        if (error.response?.status === 401) {
-          logout();
-          return signInForProduct();
-        }
-      }
-      navigate("/checkout", { state: { item, purchaseId, delivery } });
+      navigate("/checkout", { state: { item, purchaseId } });
     } catch {
       showNotification("error", "Could not start checkout. Use HTTPS or localhost.");
     } finally {

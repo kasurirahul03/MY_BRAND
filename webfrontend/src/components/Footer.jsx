@@ -9,9 +9,7 @@ function Footer() {
           {/* Brand */}
           <div>
 
-            <h2 className="text-2xl tracking-[0.25em] font-medium mb-6">
-              AELITE
-            </h2>
+            <h2 className="text-2xl tracking-[0.25em] font-medium mb-6"><img src="/aelite-ivory.svg" width="128" height="90" alt="AELITE" /></h2>
 
             <p className="text-sm text-white/50 leading-relaxed max-w-xs">
               Contemporary essentials designed with intention,
@@ -38,7 +36,7 @@ function Footer() {
                 Men
               </a>
 
-              <a href="/customize" className="text-sm text-white/50 hover:text-white">Customize</a>
+              <a href="/accessories" className="text-sm text-white/50 hover:text-white">Accessories</a>
 
               <a
                 href="/collections"

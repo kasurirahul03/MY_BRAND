@@ -1,3 +1,4 @@
+// AELITE order tracking v1
 import User from "../models/User.js";
 import mongoose from "mongoose";
 import Product from "../models/Product.js";
@@ -80,10 +81,21 @@ router.get("/my", authMiddleware, async (req, res) => {
     const orders = await Order.find({
     user: req.user.userId,
     })
+      .select("+adminHistory").lean()
       .populate("items.product", "name images")
       .sort({ createdAt: -1 });
 
-    res.status(200).json(orders);
+    res.set("Cache-Control","private, no-store");
+    const fields="createdAt shippingAddress email phone paymentMethod paymentStatus paymentReview orderStatus courier trackingNumber items subtotal discount creditPaise couponCode shippingCost totalAmount _id".split(" ");
+    res.status(200).json(orders.map(order=>{
+      const milestones={};
+      for(const h of order.adminHistory||[]){
+        if(["reserve","ship","out","deliver","cancel","cancelHold"].includes(h.action)&&h.at) milestones[h.action]=h.at;
+      }
+      const visible={milestones};
+      for(const key of fields)visible[key]=order[key];
+      return visible;
+    }));
   } catch (error) {
     console.error("Get My Orders Error:", error);
 
@@ -139,7 +151,7 @@ router.get(
       res.set("Cache-Control", "no-store");
       const orders = await Order.find({})
         .populate("user", "name email phone")
-        .select("user email phone shippingAddress items subtotal shippingCost totalAmount paymentMethod paymentStatus orderStatus razorpayOrderId razorpayPaymentId paymentReview createdAt courier trackingNumber adminHistory refundCheckedAt")
+        .select("user email phone shippingAddress items couponCode subtotal discount shippingCost totalAmount paymentMethod paymentStatus orderStatus razorpayOrderId razorpayPaymentId paymentReview createdAt courier trackingNumber adminHistory refundCheckedAt")
         .sort({ createdAt: -1 }).lean();
 
       res.status(200).json(orders);
@@ -189,6 +201,8 @@ router.patch("/:id/status", authMiddleware, adminMiddleware, async (req, res) =>
         o.courier = courier;
         o.trackingNumber = tracking;
         record.note = courier + " · " + tracking;
+      } else if (action === "out" && open && o.orderStatus==="shipped" && o.trackingNumber && !o.adminHistory.some(h=>h.action==="out")) {
+        record.note="Out for delivery";
       } else if (action === "deliver" && open && o.orderStatus === "shipped") {
         if (cod && body.cashCollected !== true) return null;
         if (cod) { o.paymentStatus = "paid"; record.note = "Cash collected"; }
@@ -232,4 +246,27 @@ router.patch("/:id/status", authMiddleware, adminMiddleware, async (req, res) =>
   }
 });
 
+// AELITE item reviews v2
+router.patch("/:id/items/:itemId/rating", authMiddleware, async (req,res)=>{
+  const {id,itemId}=req.params;
+  const {stars,review}=req.body||{};
+  if(review!==undefined&&(typeof review!=="string"||review.length>800))
+    return res.status(400).json({message:"Use up to 800 characters."});
+  const changes={"items.$.rating":stars};
+  if(review!==undefined)changes["items.$.reviewText"]=review.trim();
+  if(![id,itemId].every(v=>/^[a-f0-9]{24}$/i.test(v))||!Number.isInteger(stars)||stars<1||stars>5)
+    return res.status(400).json({message:"Select one to five stars."});
+  if(!req.user?.userId)return res.sendStatus(401);
+  try{
+    const result=await Order.updateOne(
+      {_id:id,user:req.user.userId,orderStatus:"delivered","items._id":itemId},
+      {$set:changes},
+      {runValidators:true}
+    );
+    if(!result.matchedCount)return res.status(404).json({message:"Delivered item unavailable."});
+    return res.json({stars,review:review?.trim()});
+  }catch{
+    return res.status(500).json({message:"Unable to save rating."});
+  }
+});
 export default router;

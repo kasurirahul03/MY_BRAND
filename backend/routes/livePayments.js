@@ -1,3 +1,4 @@
+import {couponQuote,reserveCoupon} from "./coupons.js";
 import express from "express";
 import axios from "axios";
 import mongoose from "mongoose";
@@ -40,6 +41,48 @@ function contact(body) {
 function summary(order) {
   return { orderId: order.id, paid: order.paymentStatus === "paid", review: order.paymentReview };
 }
+
+// Use the existing address book when present. The last address saved is the default.
+function customerBook(){
+ return mongoose.models.DeliveryAddress || mongoose.model("DeliveryAddress",
+  new mongoose.Schema({user:{type:mongoose.Schema.Types.ObjectId,required:true},label:String,details:Object},
+   {timestamps:true}).index({user:1,label:1},{unique:true}));
+}
+const bookRoute=fn=>async(req,res)=>{
+ res.set("Cache-Control","private, no-store");
+ try{
+  const user=req.user?.userId;
+  if(!user)return res.sendStatus(401);
+  return await fn(customerBook(),user,req,res);
+ }catch{return res.status(503).json({message:"Address book unavailable. Please retry."})}
+};
+router.get("/book",bookRoute(async(Book,user,req,res)=>{
+ const entries=await Book.find({user}).select("details label").sort({updatedAt:-1,_id:-1}).lean();
+ const saved=entries.flatMap(row=>{
+  const d=row.details;
+  const details=d&&contact({...d.shippingAddress,email:d.email,phone:d.phone});
+  return details?[{id:row._id,label:row.label,details}]:[];
+ });
+ let previous=null;
+ if(!saved.length){
+  const o=await Order.findOne({user,paymentReview:{$ne:true},orderStatus:{$in:["confirmed","shipped","delivered"]}})
+   .sort({createdAt:-1}).select("email phone shippingAddress").lean();
+  if(o)previous=contact({...o.shippingAddress,email:o.email,phone:o.phone});
+ }
+ return res.json({saved,previous});
+}));
+router.put("/book",bookRoute(async(Book,user,req,res)=>{
+ const details=contact(req.body||{});
+ const label=typeof req.body?.label==="string"?req.body.label.trim():"";
+ if(!details||!label||label.length>30)return res.status(400).json({message:"Check the address label, name, email, mobile number and PIN."});
+ const row=await Book.findOneAndUpdate({user,label},{$set:{details}},{upsert:true,new:true});
+ return res.json({id:row._id,label,details:row.details});
+}));
+router.delete("/book/:id",bookRoute(async(Book,user,req,res)=>{
+ if(!/^[a-f0-9]{24}$/i.test(req.params.id))return res.sendStatus(400);
+ await Book.deleteOne({_id:req.params.id,user});
+ return res.sendStatus(204);
+}));
 
 router.get("/delivery", async (req, res) => {
   res.set("Cache-Control", "no-store");
@@ -90,7 +133,14 @@ router.post("/", async (req, res) => {
     }
     if (order?.paymentStatus === "paid") return res.json(summary(order));
     const products = await Product.find({ _id: { $in: lines.map(i => i.product) } }).lean();
-    const amount = quote(lines, products);
+    const base = quote(lines, products);
+    if(!base)return invalid(res,"Price, size or availability changed. Review your bag.");
+    const method=cod?"cod":"razorpay";
+    const code=typeof req.body.promo==="string"?req.body.promo.trim().toUpperCase():req.body.promo;
+    if(order&&(order.couponCode||"")!==(code||""))return invalid(res,"A payment is already open. Use the original coupon or check your orders.");
+    const offer=code?(order?{code:order.couponCode,amount:Math.round(order.discount*100)}:await couponQuote(code,user,lines,products,base,method)):null;
+    const off=offer?.amount||0;
+    const amount=base-off;
     if (!amount || amount !== Math.round(req.body.totalAmount * 100))
       return invalid(res, "Price, size or availability changed. Review your bag.");
     const items = lines.map(line => {
@@ -100,16 +150,17 @@ router.post("/", async (req, res) => {
     // A single cart revision reuses the same payable Razorpay order across retries.
     const checkoutHash = hash([details, amount, items]);
     if (!order) {
-      const candidate = new Order({ _id, user, directPurchase,
+      const candidate = new Order({ _id, user, directPurchase, couponCode:offer?.code,
         paymentMethod: cod ? "cod" : "razorpay", paymentStatus: "pending",
         orderStatus: cod ? "confirmed" : "pending", ...details, items: items.map(item=>{
           const p=products.find(row=>String(row._id)===String(item.product));
           return {...item,listPrice:Math.max(item.price,Number(p?.oldPrice)||0)};
         }), checkoutHash, checkoutSizes: lines.map(i => i.size),
-        subtotal: amount / 100, totalAmount: amount / 100, shippingCost: 0 });
+        discount:off/100, subtotal: base / 100, totalAmount: amount / 100, shippingCost: 0 });
       await candidate.validate();
       // Fail before exposing Checkout on MongoDB deployments without transactions.
       await mongoose.connection.transaction(async session => {
+        await reserveCoupon(session,user,offer,lines,base,method);
         const bag = directPurchase ? null : await Cart.findOne({ _id: cart._id, user, updatedAt: cart.updatedAt }).session(session).orFail();
         if (cod) {
           for (const [id, count] of quantities(items)) {
@@ -144,6 +195,7 @@ router.post("/", async (req, res) => {
     }
     return res.json({ key: process.env.RAZORPAY_KEY_ID, amount, order_id: order.razorpayOrderId, orderId: order.id });
   } catch (e) {
+    if(e.couponError)return invalid(res,e.message);
     if (cod) {
       console.error("COD checkout", e.name, e.code);
       if (e.message === "Product changed" || e.name === "DocumentNotFoundError")

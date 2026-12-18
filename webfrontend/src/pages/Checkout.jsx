@@ -1,3 +1,4 @@
+import ApplyCoupon,{couponBag} from "../components/ApplyCoupon";
 import { AelitePrice, AeliteSavings } from "../components/AelitePrice";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState, useRef } from "react";
@@ -29,6 +30,7 @@ async function openLivePayment(options) {
   });
 }
 
+import DeliveryBook from "../components/DeliveryBook";
 function Checkout() {
   const navigate = useNavigate();
 
@@ -36,38 +38,23 @@ function Checkout() {
   const location = useLocation();
   const direct = location.state?.purchaseId ? location.state : null;
   const cartItems = direct ? [direct.item] : bag.cartItems;
-  const cartTotal = direct ? direct.item.price * direct.item.quantity : bag.cartTotal;
+  const subtotal = direct ? direct.item.price * direct.item.quantity : bag.cartTotal;
   const [method, setMethod] = useState("razorpay");
   const submitting = useRef(false);
   const cod = method === "cod";
+  const [savedCoupon,apply]=useState(null),[checking,setChecking]=useState(false);
+  const promo=savedCoupon?.bag===couponBag(cartItems,method)?savedCoupon:null;
+  const paise=Math.round(subtotal*100),off=promo?.amount||0;
+  const cartTotal=(paise-off)/100;
 
   const { user } = useAuth();
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const [formData, setFormData] = useState({
-    email: user?.email || "",
-    phone: user?.phone || "",
-    firstName: "",
-    lastName: "",
-    address: "",
-    apartment: "",
-    city: "",
-    state: "",
-    pinCode: "",
-    ...direct?.delivery,
-  });
-
-  const handleChange = (event) => {
-    const { name, value } = event.target;
-
-    setFormData((previous) => ({
-      ...previous,
-      [name]: value,
-    }));
-  };
-
+  const owner=user?._id||user?.id||user?.mobile||user?.email||user?.phone;
+  const [address,setAddress]=useState(null);
+  const formData=address?.owner===owner?address?.value:null;
   const [receipt, setReceipt] = useState("");
   if (receipt) {
     return (
@@ -114,7 +101,8 @@ function Checkout() {
   const handleSubmit = async (event) => {
     event.preventDefault();
 
-    if (loading || submitting.current) return;
+    if (checking || loading || submitting.current) return;
+    if (!formData) {setError("Save a delivery address to continue.");return;}
     submitting.current = true;
     let callbackReceived = false;
     let orderId;
@@ -138,7 +126,7 @@ function Checkout() {
         paymentMethod: method,
         purchaseId: direct?.purchaseId,
         items: cartItems.map(({ id, quantity, size }) => ({ product: id, quantity, size })),
-        totalAmount: cartTotal,
+        promo:promo?.code,totalAmount: cartTotal,
       });
       orderId = data.orderId;
       if (cod) {
@@ -204,129 +192,8 @@ function Checkout() {
               </div>
             )}
 
-            {/* CONTACT */}
-            <div className="border-t border-black/10 py-8">
-
-              <h2 className="text-xl font-light mb-7">
-                Contact Information
-              </h2>
-
-              <div className="space-y-5">
-
-                <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  required
-                  placeholder="Email address"
-                  className="w-full bg-transparent border-b border-black/20 py-4 text-sm outline-none focus:border-black"
-                />
-
-                <input
-                  type="tel"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleChange}
-                  required
-                  placeholder="Phone number"
-                  className="w-full bg-transparent border-b border-black/20 py-4 text-sm outline-none focus:border-black"
-                />
-
-              </div>
-
-            </div>
-
-            {/* DELIVERY */}
-            <div className="border-t border-black/10 py-8">
-
-              <h2 className="text-xl font-light mb-7">
-                Delivery Address
-              </h2>
-
-              <div className="space-y-5">
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-
-                  <input
-                    type="text"
-                    name="firstName"
-                    value={formData.firstName}
-                    onChange={handleChange}
-                    required
-                    placeholder="First name"
-                    className="w-full bg-transparent border-b border-black/20 py-4 text-sm outline-none focus:border-black"
-                  />
-
-                  <input
-                    type="text"
-                    name="lastName"
-                    value={formData.lastName}
-                    onChange={handleChange}
-                    required
-                    placeholder="Last name"
-                    className="w-full bg-transparent border-b border-black/20 py-4 text-sm outline-none focus:border-black"
-                  />
-
-                </div>
-
-                <input
-                  type="text"
-                  name="address"
-                  value={formData.address}
-                  onChange={handleChange}
-                  required
-                  placeholder="Address"
-                  className="w-full bg-transparent border-b border-black/20 py-4 text-sm outline-none focus:border-black"
-                />
-
-                <input
-                  type="text"
-                  name="apartment"
-                  value={formData.apartment}
-                  onChange={handleChange}
-                  placeholder="Apartment, suite, etc. (optional)"
-                  className="w-full bg-transparent border-b border-black/20 py-4 text-sm outline-none focus:border-black"
-                />
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-
-                  <input
-                    type="text"
-                    name="city"
-                    value={formData.city}
-                    onChange={handleChange}
-                    required
-                    placeholder="City"
-                    className="w-full bg-transparent border-b border-black/20 py-4 text-sm outline-none focus:border-black"
-                  />
-
-                  <input
-                    type="text"
-                    name="state"
-                    value={formData.state}
-                    onChange={handleChange}
-                    required
-                    placeholder="State"
-                    className="w-full bg-transparent border-b border-black/20 py-4 text-sm outline-none focus:border-black"
-                  />
-
-                  <input
-                    type="text"
-                    name="pinCode"
-                    value={formData.pinCode}
-                    onChange={handleChange}
-                    required
-                    placeholder="PIN code"
-                    className="w-full bg-transparent border-b border-black/20 py-4 text-sm outline-none focus:border-black"
-                  />
-
-                </div>
-
-              </div>
-
-            </div>
-
+            <DeliveryBook key={owner} user={user} locked={loading} onSelect={value=>{setAddress({owner,value});setError("")}}/>
+            
             {/* PAYMENT */}
             <div className="border-t border-black/10 py-8">
 
@@ -343,7 +210,7 @@ function Checkout() {
                   <label key={value} className={`flex items-start gap-4 border p-5 cursor-pointer ${method === value ? "border-black bg-white" : "border-black/15"}`}>
                     <input type="radio" name="paymentMethod" value={value}
                       className="mt-1 accent-black" checked={method === value}
-                      onChange={() => { setMethod(value); setError(""); }} />
+                      onChange={() => { apply(null);setMethod(value); setError(""); }} />
                     <span className="text-sm">{title}
                       <span className="block text-xs mt-1 text-black/60">{hint}</span>
                     </span>
@@ -409,6 +276,7 @@ function Checkout() {
 
               <div className="border-t border-black/10 mt-8 pt-7 space-y-4">
                 <AeliteSavings items={cartItems}/>
+                <ApplyCoupon key={couponBag(cartItems,method)} items={cartItems} method={method} promo={promo} apply={apply} base={paise} pending={setChecking} locked={loading||checking}/>
 
                 <div className="flex justify-between text-sm">
 
@@ -417,7 +285,7 @@ function Checkout() {
                   </span>
 
                   <span>
-                    ₹{cartTotal.toLocaleString("en-IN")}
+                    ₹{subtotal.toLocaleString("en-IN")}
                   </span>
 
                 </div>
@@ -449,8 +317,7 @@ function Checkout() {
               </div>
 
               <button
-                type="submit"
-                disabled={loading}
+                type="submit" disabled={!formData||checking||loading}
                 className="w-full bg-black text-white py-5 mt-8 text-[10px] tracking-[0.2em] uppercase hover:bg-black/80 transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading

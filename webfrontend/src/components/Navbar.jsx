@@ -11,7 +11,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 
-import logo from "../assets/logo.png";
+
 
 function Navbar() {
   const { cartCount } = useCart();
@@ -121,18 +121,7 @@ function Navbar() {
         {/* LOGO */}
         <div className="flex-1 flex items-center">
           <Link to="/" className="flex items-center">
-            <img
-              src={logo}
-              alt="AELITE"
-              className={`
-                w-20
-                h-auto
-                object-contain
-                transition-all
-                duration-300
-                ${transparent ? "brightness-0 invert" : ""}
-              `}
-            />
+            <img src={transparent ? "/aelite-ivory.svg" : "/aelite-logo.svg"} alt="AELITE" width="80" height="56" className="w-[68px] md:w-20 h-auto object-contain" />
           </Link>
         </div>
 
@@ -160,10 +149,10 @@ function Navbar() {
           </Link>
 
           <Link
-            to="/customize"
+            to="/accessories"
             className="hover:opacity-50 transition-opacity duration-200"
           >
-            Customize
+            Accessories
           </Link>
 
           <Link
@@ -189,8 +178,7 @@ function Navbar() {
             <button
               type="button"
               className={iconBtn}
-              aria-label="Search"
-            >
+              aria-label="Search" onClick={()=>navigate("/search")}>
               <Search
                 size={18}
                 strokeWidth={1.4}
@@ -354,6 +342,7 @@ function Navbar() {
               />
             )}
           </button>
+          <Link to="/search" aria-label="Search products" className={iconBtn} onClick={()=>setMobileMenuOpen(false)}><Search size={19} strokeWidth={1.4}/></Link>
         </div>
 
         {/* LOGO */}
@@ -362,18 +351,7 @@ function Navbar() {
           className="flex items-center"
           onClick={() => setMobileMenuOpen(false)}
         >
-          <img
-            src={logo}
-            alt="AELITE"
-            className={`
-              w-20
-              h-auto
-              object-contain
-              transition-all
-              duration-300
-              ${transparent ? "brightness-0 invert" : ""}
-            `}
-          />
+          <img src={transparent ? "/aelite-ivory.svg" : "/aelite-logo.svg"} alt="AELITE" width="80" height="56" className="w-[68px] md:w-20 h-auto object-contain" />
         </Link>
 
         {/* ACCOUNT + CART */}
@@ -461,6 +439,7 @@ function Navbar() {
                 <X size={24} strokeWidth={1.7} />
               </button>
             </div>
+            <Link className={mobileLink} to="/search" onClick={()=>setMobileMenuOpen(false)}>Search</Link>
             {/* NAVIGATION LINKS */}
             <div className="flex flex-col">
 
@@ -489,11 +468,11 @@ function Navbar() {
               </Link>
 
               <Link
-                to="/customize"
+                to="/accessories"
                 onClick={() => setMobileMenuOpen(false)}
                 className={mobileLink}
               >
-                Customize
+                Accessories
               </Link>
 
               <Link

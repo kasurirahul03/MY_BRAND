@@ -1,4 +1,3 @@
-import tailoring from "./routes/tailoring.js";
 import wishlistRoutes from "./routes/wishlistRoutes.js";
 import { webhook } from "./routes/livePayments.js";
 import express from "express";
@@ -51,10 +50,11 @@ app.get("/", (req, res) => {
   });
 });
 
-app.use("/api/tailoring",tailoring);
 app.use("/api/auth", authRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/upload", uploadRoutes);
+import coupons from "./routes/coupons.js";
+app.use("/api/coupons",coupons);
 app.use("/api/orders", orderRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/wishlist", wishlistRoutes);

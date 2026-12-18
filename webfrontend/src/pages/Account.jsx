@@ -1,6 +1,7 @@
 import {Link as AeliteAccountLink} from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
+import DeliveryBook from "../components/DeliveryBook";
 function Account() {
   const { user } = useAuth();
 
@@ -18,9 +19,9 @@ function Account() {
             <h1 className="text-4xl md:text-5xl font-light tracking-tight">
               Welcome, {user?.name}
             </h1>
-            <a href="/customize" className="inline-block mt-5 underline">My customization requests →</a>
           </div>
 
+          <DeliveryBook key={user?._id||user?.id||user?.mobile||user?.email} user={user}/>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
 
             <div className="border border-black/10 p-8">

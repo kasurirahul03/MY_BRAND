@@ -71,6 +71,9 @@ const orderSchema = new mongoose.Schema(
     // ORDER ITEMS
     items: [
       {
+        // AELITE item reviews v2
+        reviewText: { type: String, trim: true, maxlength: 800 },
+        rating: { type: Number, min: 1, max: 5, validate: Number.isInteger },
         product: {
           type: mongoose.Schema.Types.ObjectId,
           ref: "Product",
@@ -108,6 +111,8 @@ const orderSchema = new mongoose.Schema(
     ],
 
     // PRICE
+    couponCode:{type:String,index:true},
+    discount:Number,
     subtotal: {
       type: Number,
       required: true,
