@@ -160,10 +160,10 @@ function Navbar() {
           </Link>
 
           <Link
-            to="/accessories"
+            to="/customize"
             className="hover:opacity-50 transition-opacity duration-200"
           >
-            Accessories
+            Customize
           </Link>
 
           <Link
@@ -489,11 +489,11 @@ function Navbar() {
               </Link>
 
               <Link
-                to="/accessories"
+                to="/customize"
                 onClick={() => setMobileMenuOpen(false)}
                 className={mobileLink}
               >
-                Accessories
+                Customize
               </Link>
 
               <Link

@@ -1,5 +1,6 @@
 import fashionImage from "../assets/fashion.png";
-import lastpageImage from "../assets/logo.png";
+import lastpageImage from "../assets/aelite-collar.avif";
+import fabricWeave from "../assets/aelite-weave.avif";
 function About() {
   return (
     <main className="min-h-screen bg-[#f8f7f4] text-[#111111]">
@@ -134,31 +135,17 @@ function About() {
       ====================================================== */}
 
       <section className="px-4 md:px-8 lg:px-12">
-
-        <div className="relative h-[55vh] md:h-[75vh] overflow-hidden">
-
-          <img
-            src={fashionImage}
-            alt="AELITE fashion"
-            className="w-full h-full object-cover"
-          />
-
-          <div className="absolute inset-0 bg-black/10" />
-
-          <div className="absolute bottom-7 left-7 md:bottom-12 md:left-12 text-white">
-
-            <p className="text-[9px] tracking-[0.3em] uppercase mb-3">
-              AELITE
-            </p>
-
-            <p className="text-xl md:text-3xl font-light tracking-tight">
-              Quiet confidence.
-            </p>
-
-          </div>
-
-        </div>
-
+        <figure className="relative overflow-hidden bg-stone-200">
+          <img src={fabricWeave} loading="lazy" decoding="async"
+            alt="Ivory fabric folded in soft ridges, with individual threads visible where the light falls."
+            className="w-full aspect-[4/5] md:aspect-[2/1] object-cover" />
+          <figcaption className="absolute bottom-0 inset-x-0 p-6 md:p-12 text-white"
+            style={{background:"linear-gradient(transparent,rgba(22,20,17,.78))",paddingTop:"7rem"}}>
+            <p className="text-[10px] uppercase tracking-[.25em] mb-3">Fabric study / 01</p>
+            <h2 className="text-3xl md:text-5xl font-light tracking-tight">The weave</h2>
+            <p className="mt-4 text-sm md:text-base leading-6 max-w-md">Look closely at the crossing threads. Small variations in their thickness give the cloth its uneven texture and catch the light along each fold.</p>
+          </figcaption>
+        </figure>
       </section>
 
 
@@ -394,39 +381,21 @@ function About() {
             <div className="aspect-[4/5] bg-[#e9e8e4] overflow-hidden">
 
               <img
-                src={lastpageImage}
-                alt="AELITE collection"
+                src={lastpageImage} loading="lazy" decoding="async" alt="Close-up of a slate shirt collar with tonal stitching and a four-hole button"
                 className="w-full h-full object-cover"
               />
 
             </div>
 
 
-            <div className="flex flex-col justify-between border border-black/10 p-8 md:p-12 lg:p-16">
-
+            <div className="flex flex-col justify-center bg-[#eeede8] p-7 md:p-10 lg:p-16">
               <div>
-
-                <p className="text-[9px] tracking-[0.3em] uppercase text-black/40">
-                  AELITE
-                </p>
-
-                <h2 className="mt-12 text-4xl md:text-5xl lg:text-6xl font-light tracking-[-0.045em] leading-[0.95]">
-                  Wear what
-                  <br />
-                  defines you.
-                </h2>
-
+                <p className="text-[10px] tracking-[.25em] uppercase text-black/60">Fabric study / 02</p>
+                <h2 className="mt-6 text-4xl lg:text-6xl font-light tracking-tight">The finish</h2>
               </div>
-
-
-              <div className="mt-16">
-
-                <p className="max-w-sm text-sm leading-7 text-black/50">
-                  Discover pieces designed to move with you,
-                  become part of your everyday life and express
-                  your own point of view.
-                </p>
-
+              <div className="mt-7 max-w-md text-sm leading-7 text-black/75">
+                <p>Follow the stitching around the collar point. The thread matches the cloth, so the shape of the collar stands out.</p>
+                <p className="mt-4">Below it, a narrow fold frames the buttons. A second line of stitching keeps that edge straight.</p>
                 <a
                   href="/shop"
                   className="inline-flex mt-8 px-8 py-4 bg-black text-white text-[9px] tracking-[0.2em] uppercase hover:bg-black/80 transition"

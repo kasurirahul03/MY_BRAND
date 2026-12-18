@@ -21,6 +21,7 @@ function AdminLayout() {
   };
 
   const navItems = [
+    {name:"Customize",path:"/admin/customize",icon:Package},
     {
       name: "Dashboard",
       path: "/admin",

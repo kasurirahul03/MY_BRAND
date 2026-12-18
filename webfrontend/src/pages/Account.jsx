@@ -18,6 +18,7 @@ function Account() {
             <h1 className="text-4xl md:text-5xl font-light tracking-tight">
               Welcome, {user?.name}
             </h1>
+            <a href="/customize" className="inline-block mt-5 underline">My customization requests →</a>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

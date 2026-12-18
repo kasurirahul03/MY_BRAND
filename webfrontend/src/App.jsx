@@ -1,3 +1,4 @@
+import {Navigate as CustomizeRedirect} from "react-router-dom";
 import { WishlistProvider } from "./context/Wishlist";
 import WishlistPage from "./pages/WishlistPage";
 import AeliteStoreGuide from "./pages/AeliteStoreGuide";
@@ -15,12 +16,13 @@ const Checkout = lazy(() => import("./pages/Checkout"));
 const Login = lazy(() => import("./pages/Login"));
 const Register = lazy(() => import("./pages/Register"));
 const Account = lazy(() => import("./pages/Account"));
+const Customize = lazy(()=>import("./pages/Customize"));
+const TailorAdmin = lazy(()=>import("./pages/Customize").then(m=>({default:m.TailorAdmin})));
 const MyOrders = lazy(() => import("./pages/Myorders"));
 
 const Men = lazy(() => import("./pages/Men"));
 const About = lazy(() => import("./pages/About"));
 const Footwear = lazy(() => import("./pages/Footwear"));
-const Accessories = lazy(() => import("./pages/Accessories"));
 const Contact = lazy(() => import("./smallpages/Contact"));
 
 const ReturnExchange = lazy(() => import("./pages/ReturnExchange"));
@@ -82,7 +84,8 @@ function AppContent() {
           <Route path="/men" element={<Men />} />
           <Route path="/about" element={<About />} />
           <Route path="/footwear" element={<Footwear />} />
-          <Route path="/accessories" element={<Accessories />} />
+          <Route path="/customize" element={<Customize />} />
+          <Route path="/accessories" element={<CustomizeRedirect replace to="/customize" />} />
           <Route path="/returns" element={<ReturnExchange />} />
           <Route path="/story" element={<OurStory />} />
           <Route path="/privacy" element={<Privacy />} />
@@ -127,6 +130,7 @@ function AppContent() {
             }
           >
             <Route index element={<AdminDashboard />} />
+            <Route path="customize" element={<TailorAdmin />} />
             <Route path="products" element={<AdminProducts />} />
             <Route path="products/add" element={<AddProduct />} />
             <Route path="products/edit/:id" element={<EditProduct />} />

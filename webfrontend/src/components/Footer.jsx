@@ -38,9 +38,7 @@ function Footer() {
                 Men
               </a>
 
-              <a href="/women" className="text-sm text-white/50 hover:text-white">
-                Women
-              </a>
+              <a href="/customize" className="text-sm text-white/50 hover:text-white">Customize</a>
 
               <a
                 href="/collections"
